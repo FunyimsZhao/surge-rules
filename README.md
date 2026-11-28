@@ -1,0 +1,56 @@
+# Surge 6 自用分流规则
+
+中国大陆常用网站直连，海外网站使用「默认代理」。可以给 Netflix、Telegram、海外 AI 等服务分别指定节点。原生支持自建 VLESS，节点信息保存在设备上，所有远程规则清单均由本仓库托管。
+
+## 安装
+
+1. 下载 [Surge.conf](https://raw.githubusercontent.com/FunyimsZhao/surge-rules-public/main/Surge.conf)，以 **本地可编辑配置** 导入 Surge 6。保留原配置以便切换。规则集首次加载时，设备需要能访问 GitHub Raw。
+2. 在这份本地配置中添加节点。自建 VLESS 可在 Surge Mac **6.12.0+** 或 iOS **6.0.0+** 的代理编辑器导入 `vless://` 链接；已有节点参数也可以手填。操作步骤及 REALITY、WebSocket、gRPC 示例见[自建 VLESS 接入指南](docs/vless.md)。有 Surge 格式订阅时，可在本地把「默认代理」改为下方示例，同时使用订阅及本地节点。
+3. 在策略组「默认代理」中选中一个可用节点，再切换到**规则模式**。首次选择前，「默认代理」指向 `REJECT`，海外请求会被拒绝。
+
+```ini
+默认代理 = select, REJECT, include-all-proxies=true, policy-path=你的私有订阅地址
+```
+
+本地 `[Proxy]` 节点自动列入各组。想为 Netflix 单独选择订阅内的节点时，可在本地将该组改为 `Netflix = select, 海外视频, include-other-group=默认代理`。
+
+**从旧版升级**：已有本地节点时，将新版新增的策略组并入本地 `[Proxy Group]`，再用新版 `[Rule]` 同步规则及顺序。保留个人的 `[Proxy]`、订阅和手动例外。只更新远程清单时，旧主配置仍按原有视频分类运行。
+
+**首次加载时无法访问 GitHub Raw**，可以在 Mac 上把整个仓库放进 Surge 的配置目录，保留 `Surge.conf` 与 `rules/` 的相对位置。将配置副本内的 `https://raw.githubusercontent.com/FunyimsZhao/surge-rules-public/main/` 全部替换为空，让它直接读取 `rules/…`。这个离线副本通过更新本地文件同步规则。
+
+## 匹配顺序
+
+Surge 从上到下采用第一条命中的规则。下表列出首次使用时的出口。
+
+| 顺序 | 匹配内容 | 默认出口 |
+| --- | --- | --- |
+| 1 | 手动例外，先读 [proxy.list](rules/custom/proxy.list)，再读 [direct.list](rules/custom/direct.list) | 默认代理 / 直连 |
+| 2 | 国内与海外 AI，如 DeepSeek、ChatGPT、Claude | 国内 AI 直连，海外 AI 走默认代理 |
+| 3 | 哔哩哔哩大陆站；YouTube、Netflix、Disney+、TikTok | 前者跟随国内视频，其余分别跟随海外视频 |
+| 4 | Spotify、Telegram（含客户端直连数据中心 IP）、PayPal 国际站 | 各有独立策略组，跟随默认代理 |
+| 5 | 游戏、Apple、微软的国内和全球服务端点 | 国内组直连，全球组走默认代理 |
+| 6 | 其他国内与海外视频，以及国内与海外购物 | 国内直连，海外走默认代理 |
+| 7 | [海外通用域名](rules/domains/global.list)、[国内通用域名](rules/domains/cn.list)，包括 `.cn` | 默认代理 / 直连 |
+| 8 | Surge 内建 `LAN`、[中国大陆 IPv4/IPv6 地址段](rules/ip/cn.list) | 直连 |
+| 9 | 其余目标，或在 IP 匹配阶段本地 DNS 解析失败 | 默认代理 |
+
+例如 `copilot.microsoft.com` 优先进入「海外 AI」，`login.partner.microsoftonline.cn` 进入「微软中国」，`login.microsoftonline.com` 进入「微软全球」。地区按域名或地址判断；同一主机下的不同账号或 URL 地区共用出口。跨境 CDN 和实际部署地与注册地址不一致时，可用手动域名例外指定出口。
+
+## 添加自己的规则
+
+- **给服务分类**。已有独立组的服务，修改 [rules/services](rules/services) 对应文件。其余服务放在 [rules/domains](rules/domains) 对应类别和地区的清单。例如给海外视频增加一个服务，可在 `video-global.list` 添加 `DOMAIN-SUFFIX,example.com`。这会匹配域名本身及其子域名。只匹配一个主机时用 `DOMAIN,video.example.com`。
+- **指定特例**。把域名、`IP-CIDR` 或 `IP-CIDR6` 加入 [rules/custom](rules/custom) 的直连或代理表，每行一条，策略由主配置统一指定。手动 IP 例外使用 `no-resolve`，适用于 IP 直连或已知目标地址。需要对域名稳定生效时，直接写域名。
+- **刷新大陆 IP 清单**。在仓库根目录运行 `python3 scripts/update_cn_ip.py`，检查 `git diff` 后提交。已有 APNIC 报告时也可运行 `python3 scripts/update_cn_ip.py --input /path/to/delegated-apnic-latest`。这份表包含 APNIC 报告里地区为 CN 且状态为 allocated 或 assigned 的 IPv4/IPv6 段，反映地址登记信息；手动例外请写入 custom 目录。[APNIC 数据使用说明](https://ftp.apnic.net/stats/apnic/README.TXT)
+- **同步**。将修改推送到 `main` 后，Surge 会按默认周期（24 小时）更新远程规则集，也可以在 Surge 的外部资源页面手动更新。修改已有列表无需重新导入；新增列表或改变优先级时，同步修改本地配置的 `[Rule]`。[Surge 规则集文档](https://manual.nssurge.com/rules/ruleset.html)
+
+## 在 Mac 上验证
+
+在仓库根目录运行下面的离线检查。启用配置后，可用后两条命令检查实际命中的规则、策略组和出口，也可以在 Surge 请求记录中查看。预期 `chatgpt.com` 命中「海外 AI」，`www.taobao.com` 命中「国内购物」。
+
+```sh
+/Applications/Surge.app/Contents/Applications/surge-cli -c "$PWD/Surge.conf"
+/Applications/Surge.app/Contents/Applications/surge-cli rule explain chatgpt.com
+/Applications/Surge.app/Contents/Applications/surge-cli rule explain www.taobao.com
+```
+
+分类参考 [Rabbit-Spec Surge-EN](https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Conf/Spec/Surge-EN.conf) 和 [Surge-Developer](https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Conf/Spec/Surge-Developer.conf)。外部清单采用 [Blankwonder 的 cn.list](https://raw.githubusercontent.com/Blankwonder/surge-list/master/cn.list) 所示的无策略写法。其他资料见 [Surge 策略引入文档](https://manual.nssurge.com/policy-groups/policy-including.html) 和 [Telegram 官方地址段](https://core.telegram.org/resources/cidr.txt)。

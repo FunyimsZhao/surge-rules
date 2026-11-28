@@ -1,0 +1,11 @@
+# DeepSeek、豆包、Kimi
+DOMAIN-SUFFIX,deepseek.com
+DOMAIN-SUFFIX,doubao.com
+DOMAIN-SUFFIX,kimi.com
+DOMAIN-SUFFIX,moonshot.cn
+
+# 千问、腾讯元宝、百度文心
+DOMAIN-SUFFIX,qianwen.com
+DOMAIN,dashscope.aliyuncs.com
+DOMAIN,yuanbao.tencent.com
+DOMAIN,yiyan.baidu.com

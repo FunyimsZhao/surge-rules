@@ -1,0 +1,18 @@
+# Amazon 常用海外站点与商品图片
+DOMAIN-SUFFIX,amazon.com
+DOMAIN-SUFFIX,amazon.co.jp
+DOMAIN-SUFFIX,amazon.co.uk
+DOMAIN-SUFFIX,amazon.de
+DOMAIN-SUFFIX,amazon.ca
+DOMAIN-SUFFIX,amazon.fr
+DOMAIN-SUFFIX,media-amazon.com
+DOMAIN-SUFFIX,ssl-images-amazon.com
+
+# eBay、Etsy、速卖通与 Temu
+DOMAIN-SUFFIX,ebay.com
+DOMAIN-SUFFIX,ebay.co.uk
+DOMAIN-SUFFIX,ebayimg.com
+DOMAIN-SUFFIX,etsy.com
+DOMAIN-SUFFIX,etsystatic.com
+DOMAIN-SUFFIX,aliexpress.com
+DOMAIN-SUFFIX,temu.com

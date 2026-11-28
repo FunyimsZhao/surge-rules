@@ -1,0 +1,14 @@
+# YouTube、YouTube Music、嵌入播放器与短链接
+DOMAIN-SUFFIX,youtube.com
+DOMAIN-SUFFIX,youtu.be
+DOMAIN-SUFFIX,youtube-nocookie.com
+
+# 音视频、缩略图与频道头像
+DOMAIN-SUFFIX,googlevideo.com
+DOMAIN-SUFFIX,ytimg.com
+DOMAIN,yt3.ggpht.com
+DOMAIN,yt3.googleusercontent.com
+
+# 应用接口
+DOMAIN,youtubei.googleapis.com
+DOMAIN,youtube.googleapis.com

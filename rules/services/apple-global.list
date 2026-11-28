@@ -1,0 +1,10 @@
+# 全球商店、开发者、支持及 iCloud 域名。共用域名可在手动例外中覆盖。
+DOMAIN,apple.com
+DOMAIN,www.apple.com
+DOMAIN,apps.apple.com
+DOMAIN,music.apple.com
+DOMAIN,tv.apple.com
+DOMAIN,account.apple.com
+DOMAIN-SUFFIX,developer.apple.com
+DOMAIN,support.apple.com
+DOMAIN-SUFFIX,icloud.com

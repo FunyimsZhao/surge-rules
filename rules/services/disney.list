@@ -1,0 +1,6 @@
+# Disney+ 网页与应用
+DOMAIN-SUFFIX,disneyplus.com
+
+# Disney Streaming 的播放、授权与内容分发。部分端点也服务 ESPN 或 Hulu。
+DOMAIN-SUFFIX,bamgrid.com
+DOMAIN-SUFFIX,dssott.com

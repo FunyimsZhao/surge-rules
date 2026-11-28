@@ -1,0 +1,10 @@
+# Netflix 网页、客户端与登录
+DOMAIN-SUFFIX,netflix.com
+DOMAIN-SUFFIX,netflix.net
+
+# 播放、封面与静态资源
+DOMAIN-SUFFIX,nflxvideo.net
+DOMAIN-SUFFIX,nflximg.net
+DOMAIN-SUFFIX,nflximg.com
+DOMAIN-SUFFIX,nflxext.com
+DOMAIN-SUFFIX,nflxso.net
