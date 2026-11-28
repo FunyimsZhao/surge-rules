@@ -10,12 +10,17 @@ DOMAIN-SUFFIX,hdslb.com
 # 爱奇艺大陆站、优酷、芒果 TV、腾讯视频
 DOMAIN-SUFFIX,iqiyi.com
 DOMAIN-SUFFIX,qiyi.com
+DOMAIN-SUFFIX,iqiyipic.com
 DOMAIN-SUFFIX,youku.com
 DOMAIN-SUFFIX,ykimg.com
 DOMAIN-SUFFIX,mgtv.com
 DOMAIN-SUFFIX,hunantv.com
 DOMAIN-SUFFIX,v.qq.com
 DOMAIN-SUFFIX,video.qq.com
+
+# 斗鱼、虎牙直播
+DOMAIN-SUFFIX,douyu.com
+DOMAIN-SUFFIX,huya.com
 
 # 抖音
 DOMAIN-SUFFIX,douyin.com
