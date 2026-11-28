@@ -4,7 +4,7 @@
 
 ## 安装
 
-1. 下载 [Surge.conf](https://raw.githubusercontent.com/FunyimsZhao/surge-rules-public/main/Surge.conf)，以 **本地可编辑配置** 导入 Surge 6。保留原配置以便切换。规则集首次加载时，设备需要能访问 GitHub Raw。
+1. 下载 [Surge.conf](https://raw.githubusercontent.com/FunyimsZhao/surge-rules/main/Surge.conf)，以 **本地可编辑配置** 导入 Surge 6。保留原配置以便切换。规则集首次加载时，设备需要能访问 GitHub Raw。
 2. 在这份本地配置中添加节点。自建 VLESS 可在 Surge Mac **6.12.0+** 或 iOS **6.0.0+** 的代理编辑器导入 `vless://` 链接；已有节点参数也可以手填。操作步骤及 REALITY、WebSocket、gRPC 示例见[自建 VLESS 接入指南](docs/vless.md)。有 Surge 格式订阅时，可在本地把「默认代理」改为下方示例，同时使用订阅及本地节点。
 3. 在策略组「默认代理」中选中一个可用节点，再切换到**规则模式**。首次选择前，「默认代理」指向 `REJECT`，海外请求会被拒绝。
 
@@ -16,7 +16,7 @@
 
 **从旧版升级**：已有本地节点时，将新版新增的策略组并入本地 `[Proxy Group]`，再用新版 `[Rule]` 同步规则及顺序。保留个人的 `[Proxy]`、订阅和手动例外。只更新远程清单时，旧主配置仍按原有视频分类运行。
 
-**首次加载时无法访问 GitHub Raw**，可以在 Mac 上把整个仓库放进 Surge 的配置目录，保留 `Surge.conf` 与 `rules/` 的相对位置。将配置副本内的 `https://raw.githubusercontent.com/FunyimsZhao/surge-rules-public/main/` 全部替换为空，让它直接读取 `rules/…`。这个离线副本通过更新本地文件同步规则。
+**首次加载时无法访问 GitHub Raw**，可以在 Mac 上把整个仓库放进 Surge 的配置目录，保留 `Surge.conf` 与 `rules/` 的相对位置。将配置副本内的 `https://raw.githubusercontent.com/FunyimsZhao/surge-rules/main/` 全部替换为空，让它直接读取 `rules/…`。这个离线副本通过更新本地文件同步规则。
 
 ## 匹配顺序
 
