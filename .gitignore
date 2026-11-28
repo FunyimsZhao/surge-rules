@@ -1,0 +1,4 @@
+.DS_Store
+*.local.conf
+*.local.list
+__pycache__/
