@@ -1,25 +1,74 @@
-# ChatGPT、OpenAI API 与文件资源
+# 旧版「海外 AI」合并域名表。请修改 rules/ai 下的厂商清单后运行
+# python3 scripts/update_ai_rules.py 重新生成。
+
+# Anthropic · Claude、Claude Code、API 和用户内容。
+DOMAIN-SUFFIX,anthropic.com
+DOMAIN-SUFFIX,claude.ai
+DOMAIN-SUFFIX,claude.com
+DOMAIN-SUFFIX,claudeusercontent.com
+
+# Google AI · Gemini、AI Studio、Antigravity 网页及客户端。Google 账号和共享下载服务沿用通用分流。
+DOMAIN,gemini.google.com
+DOMAIN,aistudio.google.com
+DOMAIN,ai.google.dev
+DOMAIN,generativelanguage.googleapis.com
+DOMAIN-SUFFIX,antigravity.google
+DOMAIN,antigravity.google.com
+DOMAIN,cloudcode-pa.googleapis.com
+DOMAIN,daily-cloudcode-pa.googleapis.com
+DOMAIN,aicode.googleapis.com
+DOMAIN,businessaicode.googleapis.com
+DOMAIN,businessaicode.us.rep.googleapis.com
+DOMAIN,businessaicode.eu.rep.googleapis.com
+DOMAIN,businessaicode.mtls.googleapis.com
+DOMAIN,aiplatform.googleapis.com
+DOMAIN,aiplatform.us.rep.googleapis.com
+DOMAIN,aiplatform.eu.rep.googleapis.com
+DOMAIN,aiplatform.mtls.googleapis.com
+DOMAIN,antigravity-hub-auto-updater-974169037036.us-central1.run.app
+DOMAIN,antigravity-cli-auto-updater-974169037036.us-central1.run.app
+
+# Meta AI · Muse 个人智能体和 Meta AI 独立站。WhatsApp 等应用内的共享流量维持原策略。
+DOMAIN-SUFFIX,muse.ai
+DOMAIN-SUFFIX,meta.ai
+
+# Microsoft AI · Microsoft Copilot 和 GitHub Copilot。保留共享 GitHub 登录及代码托管入口的原策略。
+DOMAIN,copilot.microsoft.com
+DOMAIN,copilot.bing.com
+DOMAIN-SUFFIX,githubcopilot.com
+DOMAIN,copilot-proxy.githubusercontent.com
+DOMAIN,origin-tracker.githubusercontent.com
+DOMAIN,copilot-telemetry.githubusercontent.com
+DOMAIN,copilot-reports.github.com
+DOMAIN,production-copilot-host-centralus.webpubsub.azure.com
+DOMAIN,production-copilot-host-centralus-02.webpubsub.azure.com
+
+# Mistral AI · Vibe 的聊天、编程智能体及 Mistral API。
+DOMAIN-SUFFIX,mistral.ai
+
+# OpenAI · ChatGPT、Codex 和 API。Codex 的登录、模型流和更新使用下列主域的子域或路径。
 DOMAIN-SUFFIX,chatgpt.com
 DOMAIN-SUFFIX,openai.com
 DOMAIN-SUFFIX,oaistatic.com
 DOMAIN-SUFFIX,oaiusercontent.com
 DOMAIN-SUFFIX,oaistatsig.com
+DOMAIN,cdn.openaimerge.com
+DOMAIN,oaisidekickupdates.blob.core.windows.net
 
-# Claude、Perplexity
-DOMAIN-SUFFIX,anthropic.com
-DOMAIN-SUFFIX,claude.ai
-DOMAIN-SUFFIX,claude.com
-DOMAIN-SUFFIX,claudeusercontent.com
+# Perplexity · Perplexity、API 和 Comet 的 Perplexity 服务入口。
 DOMAIN-SUFFIX,perplexity.ai
 
-# Gemini 与 Google AI Studio 的专用端点
-DOMAIN,gemini.google.com
-DOMAIN,aistudio.google.com
-DOMAIN,ai.google.dev
-DOMAIN,generativelanguage.googleapis.com
+# Quora AI · Poe 平台及其机器人。
+DOMAIN-SUFFIX,poe.com
 
-# GitHub Copilot 与 Microsoft Copilot
-DOMAIN-SUFFIX,githubcopilot.com
-DOMAIN,copilot-proxy.githubusercontent.com
-DOMAIN,copilot.microsoft.com
-DOMAIN,copilot.bing.com
+# SpaceX AI · Grok、Grok Bot 和模型 API。X 社交平台维持原策略。
+DOMAIN-SUFFIX,grok.com
+DOMAIN-SUFFIX,x.ai
+DOMAIN-SUFFIX,spacexsi.com
+# Cursor 客户端、编程智能体和云端工作区
+DOMAIN-SUFFIX,cursor.com
+DOMAIN-SUFFIX,cursor.sh
+DOMAIN-SUFFIX,cursorapi.com
+DOMAIN-SUFFIX,cursor-cdn.com
+DOMAIN-SUFFIX,cursorvm.com
+DOMAIN,anysphere-binaries.s3.us-east-1.amazonaws.com

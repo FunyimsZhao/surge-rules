@@ -1,0 +1,10 @@
+# Microsoft AI · Microsoft Copilot 和 GitHub Copilot。保留共享 GitHub 登录及代码托管入口的原策略。
+DOMAIN,copilot.microsoft.com
+DOMAIN,copilot.bing.com
+DOMAIN-SUFFIX,githubcopilot.com
+DOMAIN,copilot-proxy.githubusercontent.com
+DOMAIN,origin-tracker.githubusercontent.com
+DOMAIN,copilot-telemetry.githubusercontent.com
+DOMAIN,copilot-reports.github.com
+DOMAIN,production-copilot-host-centralus.webpubsub.azure.com
+DOMAIN,production-copilot-host-centralus-02.webpubsub.azure.com

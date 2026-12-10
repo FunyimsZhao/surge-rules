@@ -1,0 +1,8 @@
+# OpenAI · ChatGPT、Codex 和 API。Codex 的登录、模型流和更新使用下列主域的子域或路径。
+DOMAIN-SUFFIX,chatgpt.com
+DOMAIN-SUFFIX,openai.com
+DOMAIN-SUFFIX,oaistatic.com
+DOMAIN-SUFFIX,oaiusercontent.com
+DOMAIN-SUFFIX,oaistatsig.com
+DOMAIN,cdn.openaimerge.com
+DOMAIN,oaisidekickupdates.blob.core.windows.net
