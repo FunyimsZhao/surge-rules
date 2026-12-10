@@ -5,18 +5,24 @@
 ## 安装
 
 1. 下载 [Surge.conf](https://raw.githubusercontent.com/FunyimsZhao/surge-rules/main/Surge.conf)，以 **本地可编辑配置** 导入 Surge 6。保留原配置以便切换。规则集首次加载时，设备需要能访问 GitHub Raw。
-2. 在这份本地配置中添加节点。自建 VLESS 可在 Surge Mac **6.12.0+** 或 iOS **6.0.0+** 的代理编辑器导入 `vless://` 链接；已有节点参数也可以手填。操作步骤及 REALITY、WebSocket、gRPC 示例见[自建 VLESS 接入指南](docs/vless.md)。有 Surge 格式订阅时，可在本地把「默认代理」改为下方示例，同时使用订阅及本地节点。
+2. 在这份本地配置中添加节点。自建 VLESS 可在 Surge Mac **6.12.0+** 或 iOS **6.0.0+** 的代理编辑器导入 `vless://` 链接；已有节点参数也可以手填。操作步骤及 REALITY、WebSocket、gRPC 示例见[自建 VLESS 接入指南](docs/vless.md)。有 Surge 格式订阅时，可在本地给「默认代理」所在行追加下方参数，同时使用订阅及本地节点。
 3. 在策略组「默认代理」中选中一个可用节点，再切换到**规则模式**。首次选择前，「默认代理」指向 `REJECT`，海外请求会被拒绝。
 
 ```ini
-默认代理 = select, REJECT, DIRECT, include-all-proxies=true, policy-path=你的私有订阅地址
+, policy-path=你的私有订阅地址
 ```
 
 各分类组均可选择 `DIRECT`（直连）、`REJECT`（拒绝）、「默认代理」或具体节点。把香港、美国等节点加到本机 `[Proxy]`，或通过「默认代理」的 `policy-path` 引入后，分类组会列出这些节点。例如让 Apple 全球跟随「默认代理」，给海外 AI 单独选择美国节点，给 YouTube 单独选择香港节点。之后切换「默认代理」时，单独指定节点的组会继续使用各自的节点。
 
 **升级已有本地配置时**，将新版 `[Proxy Group]` 中对应的组定义同步到设备；保留个人的 `[Proxy]`、本地文件引用、自定义组和订阅参数。如果订阅写在「默认代理」行，把原有的 `policy-path` 等参数保留在新版同一行，保存并重新载入主配置。这次更新只涉及策略组，刷新远程规则列表不会改变选择菜单。
 
-**首次加载时无法访问 GitHub Raw**，可以在 Mac 上把整个仓库放进 Surge 的配置目录，保留 `Surge.conf` 与 `rules/` 的相对位置。将配置副本内的 `https://raw.githubusercontent.com/FunyimsZhao/surge-rules/main/` 全部替换为空，让它直接读取 `rules/…`。这个离线副本通过更新本地文件同步规则。
+**首次加载时无法访问 GitHub Raw**，可以在 Mac 上把整个仓库放进 Surge 的配置目录，保留 `Surge.conf` 与 `rules/` 的相对位置。仅在配置副本的 `[Rule]` 段内，将 `https://raw.githubusercontent.com/FunyimsZhao/surge-rules/main/` 全部替换为空，让它直接读取 `rules/…`。这个离线副本通过更新本地文件同步规则。
+
+## 策略组图标
+
+![21 个策略组图标，国内用定位针、海外用地球，独立服务使用各自的标志](docs/policy-icons.png)
+
+已有本地配置时，只需从 [Surge.conf](Surge.conf) 将各组末尾的 `, icon-url=…` 复制到本地同名组，保存并重新载入配置。图标从本仓库的 [icons 目录](icons) 加载，设备首次获取时需要能访问 GitHub Raw。
 
 ## 匹配顺序
 
