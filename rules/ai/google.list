@@ -1,8 +1,11 @@
-# Google AI · Gemini、AI Studio、Antigravity 网页及客户端。Google 账号和共享下载服务沿用通用分流。
+# Google AI · Gemini、AI Studio、NotebookLM、Antigravity 网页及客户端。Google 账号和共享下载服务沿用通用分流。
 DOMAIN,gemini.google.com
 DOMAIN,aistudio.google.com
+DOMAIN,alkalimakersuite-pa.clients6.google.com
 DOMAIN,ai.google.dev
 DOMAIN,generativelanguage.googleapis.com
+DOMAIN,notebooklm.google.com
+DOMAIN-SUFFIX,notebooklm.google
 DOMAIN-SUFFIX,antigravity.google
 DOMAIN,antigravity.google.com
 DOMAIN,cloudcode-pa.googleapis.com

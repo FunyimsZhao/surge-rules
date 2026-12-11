@@ -2,8 +2,15 @@
 DOMAIN-SUFFIX,tiktok.com
 DOMAIN-SUFFIX,tiktokv.com
 DOMAIN-SUFFIX,tiktokv.us
+DOMAIN-SUFFIX,tik-tokapi.com
+DOMAIN-SUFFIX,byteoversea.com
+DOMAIN-SUFFIX,musical.ly
 
 # 视频、缩略图与静态资源
 DOMAIN-SUFFIX,tiktokcdn.com
 DOMAIN-SUFFIX,tiktokcdn-us.com
 DOMAIN-SUFFIX,tiktokcdn-eu.com
+DOMAIN-SUFFIX,ttwstatic.com
+DOMAIN-SUFFIX,ibytedtos.com
+DOMAIN-SUFFIX,ibyteimg.com
+DOMAIN-SUFFIX,muscdn.com

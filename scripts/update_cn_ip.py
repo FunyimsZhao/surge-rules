@@ -13,14 +13,16 @@ from urllib.request import urlopen
 
 SOURCE = "https://ftp.apnic.net/stats/apnic/delegated-apnic-latest"
 OUTPUT = Path(__file__).resolve().parents[1] / "rules/ip/cn.list"
+MAX_BYTES = 32 * 1024 * 1024
+MIN_PREFIX = {"ipv4": 8, "ipv6": 16}
 
 
 def generate(data):
     records = (line.split("|") for line in data.splitlines()
                if line.strip() and not line.startswith("#"))
     header = next(records, [])
-    if len(header) != 7 or header[:2] != ["2", "apnic"]:
-        raise ValueError("输入缺少 APNIC v2 报告头")
+    if len(header) != 7 or header[:2] != ["2", "apnic"] or not header[2].isdigit():
+        raise ValueError("输入缺少有效的 APNIC v2 报告头")
     report_date = datetime.strptime(header[5], "%Y%m%d").date()
 
     networks = {"ipv4": [], "ipv6": []}
@@ -51,9 +53,13 @@ def generate(data):
         "# 此文件由 scripts/update_cn_ip.py 生成。手工例外请写入单独的规则集。",
     ]
     for family, rule in (("ipv4", "IP-CIDR"), ("ipv6", "IP-CIDR6")):
+        min_prefix = MIN_PREFIX[family]
         for network in collapse_addresses(networks[family]):
-            if not network.is_global or network.is_multicast:
-                raise ValueError(f"报告出现特殊用途地址段 {network}，请核查")
+            if (not network.is_global or network.is_multicast
+                    or network.is_private or network.is_loopback
+                    or network.is_link_local or network.is_reserved
+                    or network.prefixlen < min_prefix):
+                raise ValueError(f"报告出现特殊用途或异常超大地址段 {network}，请核查")
             lines.append(f"{rule},{network}")
     return "\n".join(lines) + "\n"
 
@@ -67,7 +73,9 @@ def main():
         data = args.input.read_bytes()
     else:
         with urlopen(SOURCE, timeout=60) as response:
-            data = response.read()
+            data = response.read(MAX_BYTES + 1)
+        if len(data) > MAX_BYTES:
+            raise ValueError("APNIC 报告体积超出预期上限")
 
     result = generate(data.decode("ascii"))
     if args.check:

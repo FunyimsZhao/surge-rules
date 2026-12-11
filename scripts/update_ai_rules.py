@@ -11,6 +11,8 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parents[1] / "rules"
 VOICE_URL = "https://openai.com/chatgpt-voice.json"
 USER_AGENT = "Mozilla/5.0 (compatible; surge-rules-updater/1.0)"
+MAX_BYTES = 16 * 1024 * 1024
+MIN_PREFIX = {4: 8, 6: 16}
 
 
 def voice_rules(data):
@@ -22,7 +24,8 @@ def voice_rules(data):
         key, prefix = next(iter(record.items()))
         net = ip_network(prefix)
         if (key != f"ipv{net.version}Prefix" or not net.is_global or net.is_multicast
-                or net.prefixlen == 0):
+                or net.is_private or net.is_loopback or net.is_link_local
+                or net.is_reserved or net.prefixlen < MIN_PREFIX[net.version]):
             raise ValueError(f"语音 IP 地址段无效 {prefix}")
         networks.add(net)
     if not networks:
@@ -70,7 +73,10 @@ def main():
         else:
             req = Request(VOICE_URL, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
             with urlopen(req, timeout=45) as response:
-                data = json.load(response)
+                raw = response.read(MAX_BYTES + 1)
+            if len(raw) > MAX_BYTES:
+                raise ValueError("语音 IP 清单体积超出预期上限")
+            data = json.loads(raw)
         outputs[ROOT / "ip/openai-voice.list"] = voice_rules(data)
     for path, result in outputs.items():
         if args.check:

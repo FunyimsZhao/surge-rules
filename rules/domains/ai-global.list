@@ -7,11 +7,14 @@ DOMAIN-SUFFIX,claude.ai
 DOMAIN-SUFFIX,claude.com
 DOMAIN-SUFFIX,claudeusercontent.com
 
-# Google AI · Gemini、AI Studio、Antigravity 网页及客户端。Google 账号和共享下载服务沿用通用分流。
+# Google AI · Gemini、AI Studio、NotebookLM、Antigravity 网页及客户端。Google 账号和共享下载服务沿用通用分流。
 DOMAIN,gemini.google.com
 DOMAIN,aistudio.google.com
+DOMAIN,alkalimakersuite-pa.clients6.google.com
 DOMAIN,ai.google.dev
 DOMAIN,generativelanguage.googleapis.com
+DOMAIN,notebooklm.google.com
+DOMAIN-SUFFIX,notebooklm.google
 DOMAIN-SUFFIX,antigravity.google
 DOMAIN,antigravity.google.com
 DOMAIN,cloudcode-pa.googleapis.com
@@ -46,20 +49,26 @@ DOMAIN,production-copilot-host-centralus-02.webpubsub.azure.com
 # Mistral AI · Vibe 的聊天、编程智能体及 Mistral API。
 DOMAIN-SUFFIX,mistral.ai
 
-# OpenAI · ChatGPT、Codex 和 API。Codex 的登录、模型流和更新使用下列主域的子域或路径。
+# OpenAI · ChatGPT、Sora、Codex、实时语音信令和 API。Codex 的登录、模型流和更新使用下列主域的子域或路径。
 DOMAIN-SUFFIX,chatgpt.com
 DOMAIN-SUFFIX,openai.com
+DOMAIN-SUFFIX,sora.com
 DOMAIN-SUFFIX,oaistatic.com
 DOMAIN-SUFFIX,oaiusercontent.com
 DOMAIN-SUFFIX,oaistatsig.com
 DOMAIN,cdn.openaimerge.com
 DOMAIN,oaisidekickupdates.blob.core.windows.net
+DOMAIN-SUFFIX,chatgpt.livekit.cloud
+DOMAIN-SUFFIX,turn.livekit.cloud
+DOMAIN,host.livekit.cloud
 
-# Perplexity · Perplexity、API 和 Comet 的 Perplexity 服务入口。
+# Perplexity · Perplexity、短链、API 和 Comet 的 Perplexity 服务入口。
 DOMAIN-SUFFIX,perplexity.ai
+DOMAIN-SUFFIX,pplx.ai
 
-# Quora AI · Poe 平台及其机器人。
+# Quora AI · Poe 平台、机器人及静态资源。
 DOMAIN-SUFFIX,poe.com
+DOMAIN-SUFFIX,poecdn.net
 
 # SpaceX AI · Grok、Grok Bot 和模型 API。X 社交平台维持原策略。
 DOMAIN-SUFFIX,grok.com

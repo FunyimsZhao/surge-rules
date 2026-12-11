@@ -48,8 +48,8 @@ Surge 从上到下采用第一条命中的规则。下表列出首次使用时�
 
 | 策略组 | 收录服务 |
 | --- | --- |
-| [OpenAI](rules/ai/openai.list) | ChatGPT、Codex 登录、模型连接与桌面更新、OpenAI API |
-| [Google AI](rules/ai/google.list) | Gemini、AI Studio、Antigravity 网页、编程接口及客户端更新检查 |
+| [OpenAI](rules/ai/openai.list) | ChatGPT、Sora、Codex 登录、模型连接与桌面更新、实时语音信令、OpenAI API |
+| [Google AI](rules/ai/google.list) | Gemini、AI Studio、NotebookLM、Antigravity 网页、编程接口及客户端更新检查 |
 | [Anthropic](rules/ai/anthropic.list) | Claude、Claude Code、Claude API |
 | [Microsoft AI](rules/ai/microsoft.list) | Microsoft Copilot 和 GitHub Copilot |
 | [Meta AI](rules/ai/meta.list) | [Muse 个人智能体](https://muse.ai/) 和 Meta AI 独立站 |

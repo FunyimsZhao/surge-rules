@@ -6,6 +6,7 @@ DOMAIN-SUFFIX,moonshot.cn
 
 # 千问、腾讯元宝、百度文心
 DOMAIN-SUFFIX,qianwen.com
+DOMAIN,tongyi.aliyun.com
 DOMAIN,dashscope.aliyuncs.com
 DOMAIN,yuanbao.tencent.com
 DOMAIN,yiyan.baidu.com
