@@ -1,12 +1,4 @@
-# 哔哩哔哩大陆站、短链接、图片与视频分发
-DOMAIN-SUFFIX,bilibili.com
-DOMAIN-SUFFIX,b23.tv
-DOMAIN-SUFFIX,biliapi.net
-DOMAIN-SUFFIX,biliapi.com
-DOMAIN-SUFFIX,bilivideo.com
-DOMAIN-SUFFIX,bilivideo.cn
-DOMAIN-SUFFIX,hdslb.com
-
+# 其他国内视频与直播（哔哩哔哩大陆站见 rules/services/bilibili-cn.list）
 # 爱奇艺大陆站、优酷、芒果 TV、腾讯视频
 DOMAIN-SUFFIX,iqiyi.com
 DOMAIN-SUFFIX,qiyi.com

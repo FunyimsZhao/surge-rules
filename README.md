@@ -20,7 +20,7 @@
 
 ## 策略组图标
 
-![21 个策略组图标，国内用定位针、海外用地球，独立服务使用各自的标志](docs/policy-icons.png)
+![21 款策略组图标，国内用定位针、海外用地球，独立服务使用各自的标志](docs/policy-icons.png)
 
 已有本地配置时，只需从 [Surge.conf](Surge.conf) 将各组末尾的 `, icon-url=…` 复制到本地同名组，保存并重新载入配置。图标从本仓库的 [icons 目录](icons) 加载，设备首次获取时需要能访问 GitHub Raw。
 
@@ -37,7 +37,7 @@ Surge 从上到下采用第一条命中的规则。下表列出首次使用时�
 | 5 | 游戏、Apple、微软的国内和全球服务端点 | 国内组直连，全球组走默认代理 |
 | 6 | 其他国内与海外视频，以及国内与海外购物 | 国内直连，海外走默认代理 |
 | 7 | [海外通用域名](rules/domains/global.list)、[国内通用域名](rules/domains/cn.list)，包括 `.cn` | 默认代理 / 直连 |
-| 8 | Surge 内建 `LAN`、[中国大陆 IPv4/IPv6 地址段](rules/ip/cn.list) | 直连 |
+| 8 | Surge 内建 `LAN`（不触发 DNS 解析）、[中国大陆 IPv4/IPv6 地址段](rules/ip/cn.list) | 直连 |
 | 9 | 其余目标，或在 IP 匹配阶段本地 DNS 解析失败 | 默认代理 |
 
 例如 `copilot.microsoft.com` 优先进入「Microsoft AI」，`login.partner.microsoftonline.cn` 进入「微软中国」，`login.microsoftonline.com` 进入「微软全球」。地区按域名或地址判断；同一主机下的不同账号或 URL 地区共用出口。跨境 CDN 和实际部署地与注册地址不一致时，可用手动域名例外指定出口。
@@ -55,7 +55,7 @@ Surge 从上到下采用第一条命中的规则。下表列出首次使用时�
 | [Meta AI](rules/ai/meta.list) | [Muse 个人智能体](https://muse.ai/) 和 Meta AI 独立站 |
 | [Perplexity](rules/ai/perplexity.list) | Perplexity、API、Comet 的 Perplexity 入口 |
 | [Mistral AI](rules/ai/mistral.list) | Vibe 和 Mistral API |
-| [SpaceX AI](rules/ai/spacex.list) | Grok、Cursor、编程智能体及云端工作区 |
+| [SpaceX AI](rules/ai/spacex.list) | Grok、Grok Build（Cursor）、编程智能体及云端工作区 |
 | [Quora AI](rules/ai/quora.list) | Poe 和平台内的机器人 |
 
 **域名边界**　[Codex 模型流](https://help.openai.com/en/articles/9247338-network-recommendations-for-chatgpt-errors-on-web-and-apps) 使用 `chatgpt.com`，由 OpenAI 主域规则覆盖。[Antigravity](https://antigravity.google/docs/enterprise/)、[GitHub Copilot](https://docs.github.com/en/copilot/reference/copilot-allowlist-reference) 和 [Cursor](https://cursor.com/docs/enterprise/network-configuration) 按各自服务端点匹配。Google 通用登录和存储、GitHub 共享 API、WhatsApp 及智能体打开的外部网站继续按目标站点分流。仅凭域名无法区分同一主机上的不同 URL 或识别发起请求的智能体。

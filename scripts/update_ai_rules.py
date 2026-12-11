@@ -1,13 +1,16 @@
+#!/usr/bin/env python3
 """Rebuild the legacy domain list, optionally refreshing ChatGPT Voice IPs."""
 import argparse
 import json
 from datetime import datetime
 from ipaddress import ip_network
 from pathlib import Path
-from urllib.request import urlopen
+from tempfile import NamedTemporaryFile
+from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1] / "rules"
 VOICE_URL = "https://openai.com/chatgpt-voice.json"
+USER_AGENT = "Mozilla/5.0 (compatible; surge-rules-updater/1.0)"
 
 
 def voice_rules(data):
@@ -40,7 +43,17 @@ def legacy_domains():
         raise ValueError("缺少厂商域名清单")
     return ("# 旧版「海外 AI」合并域名表。请修改 rules/ai 下的厂商清单后运行\n"
             "# python3 scripts/update_ai_rules.py 重新生成。\n\n"
-            + "\n\n".join(p.read_text().strip() for p in providers) + "\n")
+            + "\n\n".join(p.read_text(encoding="utf-8").strip() for p in providers) + "\n")
+
+
+def write_atomic(path: Path, content: str):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with NamedTemporaryFile(dir=path.parent, mode="w", encoding="utf-8",
+                            delete=False) as staged:
+        staged.write(content)
+    stage = Path(staged.name)
+    stage.chmod(0o644)
+    stage.replace(path)
 
 
 def main():
@@ -55,15 +68,16 @@ def main():
         if args.voice_json:
             data = json.loads(args.voice_json.read_bytes())
         else:
-            with urlopen(VOICE_URL, timeout=45) as response:
+            req = Request(VOICE_URL, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
+            with urlopen(req, timeout=45) as response:
                 data = json.load(response)
         outputs[ROOT / "ip/openai-voice.list"] = voice_rules(data)
     for path, result in outputs.items():
         if args.check:
-            if not path.is_file() or path.read_text() != result:
+            if not path.is_file() or path.read_text(encoding="utf-8") != result:
                 raise SystemExit(f"需更新 {path.name}")
         else:
-            path.write_text(result)
+            write_atomic(path, result)
         print(f"{path.name} OK")
 
 

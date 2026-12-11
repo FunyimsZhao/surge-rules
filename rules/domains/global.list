@@ -1,20 +1,36 @@
 # 通用海外服务应先于 IP 归属规则匹配，分类域名规则应先于本表匹配。
-# GitHub 代码、下载与静态资源
+# GitHub、开发平台与模型托管
 DOMAIN-SUFFIX,github.com
+DOMAIN-SUFFIX,github.io
 DOMAIN-SUFFIX,githubassets.com
 DOMAIN-SUFFIX,githubusercontent.com
+DOMAIN-SUFFIX,huggingface.co
+DOMAIN-SUFFIX,hf.co
+DOMAIN-SUFFIX,docker.com
+DOMAIN-SUFFIX,docker.io
 
-# Google 搜索及通用静态资源
+# Google 搜索、共享接口及通用静态资源
 DOMAIN-SUFFIX,google.com
 DOMAIN-SUFFIX,gstatic.com
+DOMAIN-SUFFIX,googleapis.com
+DOMAIN-SUFFIX,googleusercontent.com
+DOMAIN-SUFFIX,ggpht.com
 
-# 海外社交与百科
+# 海外社交、通讯、搜索与百科
 DOMAIN-SUFFIX,x.com
 DOMAIN-SUFFIX,twitter.com
 DOMAIN-SUFFIX,twimg.com
 DOMAIN-SUFFIX,instagram.com
 DOMAIN-SUFFIX,facebook.com
+DOMAIN-SUFFIX,fbcdn.net
+DOMAIN-SUFFIX,whatsapp.com
+DOMAIN-SUFFIX,whatsapp.net
+DOMAIN-SUFFIX,discord.com
+DOMAIN-SUFFIX,discordapp.com
+DOMAIN-SUFFIX,discordapp.net
 DOMAIN-SUFFIX,reddit.com
 DOMAIN-SUFFIX,redd.it
+DOMAIN-SUFFIX,medium.com
+DOMAIN-SUFFIX,duckduckgo.com
 DOMAIN-SUFFIX,wikipedia.org
 DOMAIN-SUFFIX,wikimedia.org

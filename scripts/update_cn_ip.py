@@ -61,6 +61,7 @@ def generate(data):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, help="使用已下载的 APNIC 未压缩报告")
+    parser.add_argument("--check", action="store_true", help="仅比对生成结果，不写文件")
     args = parser.parse_args()
     if args.input:
         data = args.input.read_bytes()
@@ -69,13 +70,17 @@ def main():
             data = response.read()
 
     result = generate(data.decode("ascii"))
-    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    with NamedTemporaryFile(dir=OUTPUT.parent, mode="w", encoding="utf-8",
-                            delete=False) as staged:
-        staged.write(result)
-    stage = Path(staged.name)
-    stage.chmod(0o644)
-    stage.replace(OUTPUT)
+    if args.check:
+        if not OUTPUT.is_file() or OUTPUT.read_text(encoding="utf-8") != result:
+            raise SystemExit(f"需更新 {OUTPUT.name}")
+    else:
+        OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+        with NamedTemporaryFile(dir=OUTPUT.parent, mode="w", encoding="utf-8",
+                                delete=False) as staged:
+            staged.write(result)
+        stage = Path(staged.name)
+        stage.chmod(0o644)
+        stage.replace(OUTPUT)
     print(f"{OUTPUT}: {result.count('IP-CIDR,')} IPv4, {result.count('IP-CIDR6,')} IPv6")
 
 

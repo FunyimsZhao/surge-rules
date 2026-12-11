@@ -1,10 +1,16 @@
-# 全球商店、开发者、支持及 iCloud 域名。共用域名可在手动例外中覆盖。
+# 全球商店、媒体资源、开发者、支持及 iCloud 域名。系统更新（swcdn.apple.com、cdn-apple.com）留给 IP 规则走国内 CDN。
 DOMAIN,apple.com
 DOMAIN,www.apple.com
 DOMAIN,apps.apple.com
+DOMAIN-SUFFIX,itunes.apple.com
 DOMAIN,music.apple.com
 DOMAIN,tv.apple.com
+DOMAIN,podcasts.apple.com
+DOMAIN,books.apple.com
 DOMAIN,account.apple.com
 DOMAIN-SUFFIX,developer.apple.com
 DOMAIN,support.apple.com
+DOMAIN-SUFFIX,mzstatic.com
+DOMAIN-SUFFIX,aaplimg.com
 DOMAIN-SUFFIX,icloud.com
+DOMAIN-SUFFIX,icloud-content.com

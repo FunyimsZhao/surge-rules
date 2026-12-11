@@ -2,8 +2,10 @@
 DOMAIN-SUFFIX,microsoft.com.cn
 DOMAIN-SUFFIX,microsoft.cn
 DOMAIN-SUFFIX,microsoftonline.cn
+DOMAIN-SUFFIX,msauth.cn
 DOMAIN-SUFFIX,partner.outlook.cn
 DOMAIN-SUFFIX,office365.cn
 DOMAIN-SUFFIX,officewebapps.cn
+DOMAIN-SUFFIX,sharepoint.cn
 DOMAIN-SUFFIX,chinacloudapi.cn
 DOMAIN-SUFFIX,azure.cn
