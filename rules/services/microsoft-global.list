@@ -2,6 +2,11 @@
 DOMAIN-SUFFIX,microsoft.com
 DOMAIN-SUFFIX,microsoftonline.com
 DOMAIN-SUFFIX,msauth.net
+DOMAIN-SUFFIX,msauthimages.net
+DOMAIN-SUFFIX,msftauth.net
+DOMAIN-SUFFIX,msftauthimages.net
+DOMAIN-SUFFIX,microsoftonline-p.com
+DOMAIN,login.windows.net
 DOMAIN-SUFFIX,microsoft365.com
 DOMAIN-SUFFIX,office.com
 DOMAIN-SUFFIX,office365.com

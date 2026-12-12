@@ -16,6 +16,7 @@ DOMAIN,businessaicode.us.rep.googleapis.com
 DOMAIN,businessaicode.eu.rep.googleapis.com
 DOMAIN,businessaicode.mtls.googleapis.com
 DOMAIN,aiplatform.googleapis.com
+DOMAIN-WILDCARD,*-aiplatform.googleapis.com
 DOMAIN,aiplatform.us.rep.googleapis.com
 DOMAIN,aiplatform.eu.rep.googleapis.com
 DOMAIN,aiplatform.mtls.googleapis.com

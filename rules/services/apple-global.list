@@ -8,6 +8,9 @@ DOMAIN,tv.apple.com
 DOMAIN,podcasts.apple.com
 DOMAIN,books.apple.com
 DOMAIN,account.apple.com
+DOMAIN,appleid.apple.com
+DOMAIN,idmsa.apple.com
+DOMAIN,appleid.cdn-apple.com
 DOMAIN-SUFFIX,developer.apple.com
 DOMAIN,support.apple.com
 DOMAIN-SUFFIX,mzstatic.com

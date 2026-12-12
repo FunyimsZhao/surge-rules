@@ -2,17 +2,18 @@
 """Generate the repository's mainland China IP rule set from APNIC statistics."""
 
 import argparse
+import re
+from collections import Counter
 from datetime import datetime
 from ipaddress import (
     IPv4Address, IPv6Network, collapse_addresses, summarize_address_range,
 )
 from pathlib import Path
-from tempfile import NamedTemporaryFile
-from urllib.request import urlopen
 
+from rule_utils import RULES, read_source, save_or_check
 
 SOURCE = "https://ftp.apnic.net/stats/apnic/delegated-apnic-latest"
-OUTPUT = Path(__file__).resolve().parents[1] / "rules/ip/cn.list"
+OUTPUT = RULES / "ip/cn.list"
 MAX_BYTES = 32 * 1024 * 1024
 MIN_PREFIX = {"ipv4": 8, "ipv6": 16}
 
@@ -21,21 +22,31 @@ def generate(data):
     records = (line.split("|") for line in data.splitlines()
                if line.strip() and not line.startswith("#"))
     header = next(records, [])
-    if len(header) != 7 or header[:2] != ["2", "apnic"] or not header[2].isdigit():
+    if (len(header) != 7 or header[:2] != ["2", "apnic"]
+            or not re.fullmatch(r"[0-9]{8}", header[2]) or not header[3].isdigit()):
         raise ValueError("输入缺少有效的 APNIC v2 报告头")
     report_date = datetime.strptime(header[5], "%Y%m%d").date()
 
     networks = {"ipv4": [], "ipv6": []}
-    count = 0
+    expected, counts = {}, Counter()
     for fields in records:
         if len(fields) == 6 and fields[-1] == "summary":
+            registry, country, family, start, amount, _ = fields
+            if ((registry, country, start) != ("apnic", "*", "*")
+                    or family in expected or not amount.isdigit()):
+                raise ValueError("报告汇总记录格式错误")
+            expected[family] = int(amount)
             continue
-        if len(fields) < 7 or fields[0] != "apnic":
+        if len(fields) != 7 or fields[0] != "apnic":
             raise ValueError("报告中的分配记录格式错误")
-        count += 1
-        _, country, family, start, amount, _, status = fields[:7]
-        if country != "CN" or status not in {"allocated", "assigned"}:
+        _, country, family, start, amount, _, status = fields
+        counts[family] += 1
+        if country != "CN" or family == "asn":
             continue
+        if status not in {"allocated", "assigned"}:
+            continue
+        if not amount.isdigit() or int(amount) < 1:
+            raise ValueError("分配数量或前缀长度无效")
         if family == "ipv4":
             first = IPv4Address(start)
             last = first + (int(amount) - 1)
@@ -43,8 +54,9 @@ def generate(data):
         elif family == "ipv6":
             networks[family].append(IPv6Network((start, int(amount))))
 
-    if count != int(header[3]) or not all(networks.values()):
-        raise ValueError("报告不完整，保留现有列表")
+    if (set(expected) != {"asn", "ipv4", "ipv6"} or dict(counts) != expected
+            or sum(counts.values()) != int(header[3]) or not all(networks.values())):
+        raise ValueError("报告总数或分类型计数不符，保留现有列表")
     lines = [
         "# 中国大陆 IP，来自 APNIC 的公开分配统计（地区代码 CN）。",
         f"# 数据截至 {report_date}，报告编号 {header[2]}。",
@@ -64,31 +76,31 @@ def generate(data):
     return "\n".join(lines) + "\n"
 
 
+def check_change(previous, current):
+    def version(text):
+        match = re.search(r"数据截至 ([0-9-]+)，报告编号 ([0-9]+)", text)
+        if not match:
+            raise ValueError("无法确认 APNIC 报告版本")
+        return match.groups()
+
+    if any(new < old for new, old in zip(version(current), version(previous))):
+        raise ValueError("APNIC 数据日期或报告编号倒退，保留现有列表")
+    for rule in ("IP-CIDR,", "IP-CIDR6,"):
+        old, new = previous.count(rule), current.count(rule)
+        if new * 2 < old or new > old * 2:
+            raise ValueError(f"{rule} 数量异常，请人工复核")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, help="使用已下载的 APNIC 未压缩报告")
     parser.add_argument("--check", action="store_true", help="仅比对生成结果，不写文件")
     args = parser.parse_args()
-    if args.input:
-        data = args.input.read_bytes()
-    else:
-        with urlopen(SOURCE, timeout=60) as response:
-            data = response.read(MAX_BYTES + 1)
-        if len(data) > MAX_BYTES:
-            raise ValueError("APNIC 报告体积超出预期上限")
-
+    data = read_source(SOURCE, args.input, MAX_BYTES)
     result = generate(data.decode("ascii"))
-    if args.check:
-        if not OUTPUT.is_file() or OUTPUT.read_text(encoding="utf-8") != result:
-            raise SystemExit(f"需更新 {OUTPUT.name}")
-    else:
-        OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-        with NamedTemporaryFile(dir=OUTPUT.parent, mode="w", encoding="utf-8",
-                                delete=False) as staged:
-            staged.write(result)
-        stage = Path(staged.name)
-        stage.chmod(0o644)
-        stage.replace(OUTPUT)
+    if OUTPUT.is_file():
+        check_change(OUTPUT.read_text(encoding="utf-8"), result)
+    save_or_check(OUTPUT, result, args.check)
     print(f"{OUTPUT}: {result.count('IP-CIDR,')} IPv4, {result.count('IP-CIDR6,')} IPv6")
 
 

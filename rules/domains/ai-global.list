@@ -1,5 +1,4 @@
-# 旧版「海外 AI」合并域名表。请修改 rules/ai 下的厂商清单后运行
-# python3 scripts/update_ai_rules.py 重新生成。
+# 旧版「海外 AI」合并域名表。由 python3 scripts/update_domains.py 生成。
 
 # Anthropic · Claude、Claude Code、API 和用户内容。
 DOMAIN-SUFFIX,anthropic.com
@@ -25,6 +24,7 @@ DOMAIN,businessaicode.us.rep.googleapis.com
 DOMAIN,businessaicode.eu.rep.googleapis.com
 DOMAIN,businessaicode.mtls.googleapis.com
 DOMAIN,aiplatform.googleapis.com
+DOMAIN-WILDCARD,*-aiplatform.googleapis.com
 DOMAIN,aiplatform.us.rep.googleapis.com
 DOMAIN,aiplatform.eu.rep.googleapis.com
 DOMAIN,aiplatform.mtls.googleapis.com

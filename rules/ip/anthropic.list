@@ -1,4 +1,4 @@
-# Claude API 和 Console 的服务端入口（2026-12-10 核对）。
+# Claude API、Console 和 claude.ai 的服务端入口（2026-12-13 核对）。
 # https://platform.claude.com/docs/en/api/ip-addresses
 IP-CIDR,160.79.104.0/23,no-resolve
 IP-CIDR,153.61.224.0/22,no-resolve

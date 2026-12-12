@@ -1,4 +1,12 @@
 .DS_Store
 *.local.conf
 *.local.list
+*.local.json
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.mobileconfig
 __pycache__/

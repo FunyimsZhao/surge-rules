@@ -1,0 +1,6 @@
+# GitHub、Pages、原始文件、静态资源及容器镜像。Copilot 专用域名先匹配 Microsoft AI。
+DOMAIN-SUFFIX,github.com
+DOMAIN-SUFFIX,github.io
+DOMAIN-SUFFIX,githubassets.com
+DOMAIN-SUFFIX,githubusercontent.com
+DOMAIN-SUFFIX,ghcr.io

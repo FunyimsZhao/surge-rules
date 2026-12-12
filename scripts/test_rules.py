@@ -1,0 +1,199 @@
+"""Offline regression checks for this repository's Surge profile and rule subset."""
+import re
+import struct
+import unittest
+from fnmatch import fnmatchcase
+from hashlib import sha256
+from ipaddress import ip_address, ip_network
+
+from build_local import local_profile
+from rule_utils import BASE, ROOT, RULES
+from update_domains import combined_lists
+
+
+def active(text):
+    for line in text.splitlines():
+        value = line.strip()
+        if value and not value.startswith(("#", "//", ";")):
+            yield value
+
+
+def matches(kind, pattern, host):
+    if kind == "DOMAIN-SUFFIX":
+        return host == pattern or host.endswith("." + pattern)
+    if kind == "DOMAIN-WILDCARD":
+        return fnmatchcase(host, pattern)
+    return host == pattern
+
+
+class ProfileTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.profile = (ROOT / "Surge.conf").read_text(encoding="utf-8")
+        cls.groups, cls.domains, cls.networks, cls.files = {}, [], [], []
+        section = None
+        for line in active(cls.profile):
+            if line.startswith("["):
+                section = line
+            elif section == "[Proxy Group]":
+                name, params = line.split(" = ")
+                if name in cls.groups:
+                    raise ValueError(f"重复组名 {name}")
+                cls.groups[name] = params.split(", ")
+            elif section == "[Rule]":
+                cls.files.append(line.split(","))
+        for kind, url, group, *options in cls.files:
+            if kind != "RULE-SET" or url == "LAN":
+                continue
+            if not re.fullmatch(re.escape(BASE) + r"rules/[a-z]+/[a-z0-9-]+\.list", url):
+                raise ValueError("规则集必须来自本仓库的公开路径")
+            path = ROOT / url[len(BASE):]
+            for entry in active(path.read_text(encoding="utf-8")):
+                rule, value, *flags = entry.split(",")
+                if rule in ("IP-CIDR", "IP-CIDR6"):
+                    net = ip_network(value)
+                    if rule != {4:"IP-CIDR", 6:"IP-CIDR6"}[net.version]:
+                        raise ValueError(f"{path.name} IP 地址族不符")
+                    cls.networks.append((net, group, path, flags, options))
+                elif rule in ("DOMAIN", "DOMAIN-SUFFIX", "DOMAIN-WILDCARD") and not flags:
+                    cls.domains.append((rule, value, group, path))
+                else:
+                    raise ValueError(f"{path.name} 含未知规则或策略参数")
+
+    def test_public_template(self):
+        general, proxies = self.profile.split("\n[Proxy]\n")
+        self.assertFalse(any(active(proxies.split("[Proxy Group]")[0])), "公开模板不得含节点")
+        private = r"(?im)^\s*#!|policy-path\s*=|\[(?:MITM|Script)\]"
+        self.assertFalse(bool(re.search(private, self.profile)), "检查本地引用、订阅或脚本")
+        for setting in ("encrypted-dns-skip-cert-verification = false",
+                        "udp-policy-not-supported-behaviour = REJECT",
+                        "allow-wifi-access = false", "allow-hotspot-access = false",
+                        "ipv6-vif = auto"):
+            self.assertIn(setting, list(active(general)))
+        listeners = r"(?im)^\s*(?:http-api|external-controller|http-listen|socks5-listen)\s*="
+        self.assertFalse(bool(re.search(listeners, general)), "检查管理端口或代理监听")
+        self.assertRegex(general, r"(?m)^encrypted-dns-server = https://[^, ]+(, https://[^, ]+)*$")
+
+    def test_public_resources_have_no_node_credentials(self):
+        sensitive = re.compile(
+            r"(?i)(?:vless|vmess|trojan|ss|tuic|hysteria2)://[a-z0-9_+%-]+"
+            r"|https?://[^/\s]+@|-----BEGIN [^-]*PRIVATE KEY-----"
+            r"|(?:password|private-key|api-key)\s*=\s*[^\s,]+")
+        for path in [ROOT / "Surge.conf", *RULES.glob("*/*.list")]:
+            if path.name.endswith(".local.list"):
+                continue
+            self.assertFalse(bool(sensitive.search(path.read_text(encoding="utf-8"))), path.name)
+
+    def test_policy_choices_and_cycles(self):
+        builtins = {"DIRECT", "REJECT"}
+        known = set(self.groups) | builtins
+        edges = {}
+        for name, params in self.groups.items():
+            self.assertEqual(params[0], "select")
+            choices = {v for v in params[1:] if "=" not in v}
+            self.assertTrue(builtins <= choices <= known, name)
+            self.assertIn("include-all-proxies=true" if name == "默认代理" else "include-other-group=默认代理", params)
+            self.assertEqual(sum(v.startswith("category=") for v in params), 1)
+            edges[name] = (choices | {v.split("=")[1] for v in params if v.startswith("include-other-group=")}) - builtins
+        def visit(name, seen):
+            self.assertNotIn(name, seen, name)
+            for other in edges[name]:
+                visit(other, seen | {name})
+        for name in edges:
+            visit(name, set())
+        for _, _, policy, *_ in self.files[:-1]:
+            self.assertIn(policy, known)
+        used = {row[2] for row in self.files[:-1]} | set().union(*edges.values())
+        self.assertFalse(self.groups.keys() - used)
+        for group in self.groups:
+            policy = group
+            while policy in self.groups:
+                policy = self.groups[policy][1]
+            direct = group.startswith("国内") or group in ("Apple 中国", "微软中国", "哔哩哔哩大陆")
+            self.assertEqual(policy, "DIRECT" if direct else "REJECT", group)
+        for group, parent in {"OpenAI":"海外 AI", "YouTube":"海外视频", "GitHub":"海外开发",
+                              "哔哩哔哩大陆":"国内视频"}.items():
+            self.assertEqual(self.groups[group][1], parent)
+
+    def test_icons(self):
+        seen = set()
+        for name, params in self.groups.items():
+            url, = [s[len("icon-url="):] for s in params if s.startswith("icon-url=")]
+            self.assertRegex(url, "^" + re.escape(BASE) + r"icons/[a-z0-9-]+\.png$")
+            image = (ROOT / url[len(BASE):]).read_bytes()
+            self.assertEqual(image[:8], b"\x89PNG\r\n\x1a\n")
+            self.assertEqual(struct.unpack(">IIBB", image[16:26]), (144, 144, 8, 6))
+            digest = sha256(image).digest()
+            self.assertNotIn(digest, seen, name)
+            seen.add(digest)
+
+    def test_resources_and_priority(self):
+        self.assertEqual(self.files[:2], [
+            ["RULE-SET", BASE+"rules/custom/proxy.list", "默认代理", "no-resolve"],
+            ["RULE-SET", BASE+"rules/custom/direct.list", "DIRECT", "no-resolve"]])
+        self.assertEqual(self.files[-3:], [
+            ["RULE-SET", "LAN", "DIRECT", "no-resolve"],
+            ["RULE-SET", BASE+"rules/ip/cn.list", "DIRECT"], ["FINAL", "默认代理", "dns-failed"]])
+        urls = [u for k,u,*_ in self.files if k == "RULE-SET" and u != "LAN"]
+        self.assertEqual(len(set(urls)), len(urls))
+        legacy = combined_lists()
+        public = {p for p in RULES.glob("*/*.list") if not p.name.endswith(".local.list")}
+        self.assertEqual({ROOT / u[len(BASE):] for u in urls}, public - legacy.keys())
+        for path, generated in legacy.items():
+            self.assertEqual(path.read_text(encoding="utf-8"), generated)
+        local = local_profile()
+        self.assertNotIn(BASE, local)
+        self.assertEqual(len(urls), local.count("[Ruleset "))
+
+    def test_domain_priority(self):
+        previous = []
+        for kind, pattern, group, path in self.domains:
+            if path.parent.name == "custom":
+                continue
+            self.assertRegex(pattern, r"^[a-z0-9*?-]+(\.[a-z0-9*?-]+)*$")
+            for before, old, source in previous:
+                if before == "DOMAIN" and kind != "DOMAIN":
+                    continue
+                self.assertFalse(matches(before, old, pattern),
+                                 f"{source.name} {old} 遮盖 {path.name} {pattern}")
+            previous.append((kind, pattern, path))
+
+    def test_domain_examples(self):
+        examples = {
+            "OpenAI":"chatgpt.com api.openai.com", "Anthropic":"api.anthropic.com",
+            "Google AI":"gemini.google.com us-central1-aiplatform.googleapis.com",
+            "Google":"accounts.google.com maps.googleapis.com", "GitHub":"api.github.com raw.githubusercontent.com ghcr.io",
+            "Microsoft AI":"copilot.microsoft.com copilot-proxy.githubusercontent.com",
+            "微软全球":"login.microsoftonline.com login.windows.net", "微软中国":"login.partner.microsoftonline.cn",
+            "国内 AI":"yiyan.baidu.com", "国内视频":"v.qq.com", "海外视频":"bilibili.tv",
+            "YouTube":"youtubei.googleapis.com yt3.googleusercontent.com", "哔哩哔哩大陆":"a.bilivideo.cn",
+            "海外开发":"registry.npmjs.org pypi.org", "海外社交":"discord.gg x.com", "Telegram":"t.me",
+            "Apple 全球":"idmsa.apple.com appleid.cdn-apple.com", "Apple 中国":"icloud.com.cn",
+            "国内购物":"www.taobao.com", "海外购物":"amazon.co.jp", "PayPal":"paypal.me",
+            "国内游戏":"lol.qq.com", "海外游戏":"store.steampowered.com", "DIRECT":"example.cn",
+            "默认代理":"wikipedia.org", None:"notgithub.com github.com.example swcdn.apple.com"}
+        for expected, hosts in examples.items():
+            for host in hosts.split():
+                found = next((g for k,p,g,f in self.domains if f.parent.name != "custom" and matches(k,p,host)), None)
+                self.assertEqual(found, expected, host)
+
+    def test_ip_ranges(self):
+        public = []
+        for net, group, path, flags, options in self.networks:
+            if path.parent.name == "custom":
+                continue
+            self.assertTrue(net.is_global and not net.is_multicast and not net.is_reserved, net)
+            expected = [] if path == RULES / "ip/cn.list" else ["no-resolve"]
+            self.assertEqual(flags, expected, path)
+            self.assertEqual(options, expected, path)
+            public.append((net, group))
+        ordered = sorted(public, key=lambda x:(x[0].version, int(x[0].network_address)))
+        for (a,_), (b,_) in zip(ordered, ordered[1:]):
+            self.assertFalse(a.overlaps(b), f"{a} 与 {b} 重叠")
+        for addr, expected in [("223.5.5.5","DIRECT"), ("2400:3200::1","DIRECT"),
+                               ("149.154.160.1","Telegram"), ("2001:b28:f23c::1","Telegram"),
+                               ("160.79.104.1","Anthropic"), ("2607:6bc0::1","Anthropic"),
+                               ("1.1.1.1",None), ("2606:4700:4700::1111",None)]:
+            target = ip_address(addr)
+            self.assertEqual(next((g for n,g in public if target in n), None), expected, addr)
+        self.assertTrue(any(group == "OpenAI" for _,group in public))
