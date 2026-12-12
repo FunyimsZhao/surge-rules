@@ -10,6 +10,13 @@ from build_local import local_profile
 from rule_utils import BASE, ROOT, RULES
 from update_domains import combined_lists
 
+AI_PROVIDERS = {
+    "openai": "OpenAI", "google": "Google AI", "anthropic": "Anthropic",
+    "microsoft": "Microsoft AI", "meta": "Meta AI", "perplexity": "Perplexity",
+    "mistral": "Mistral AI", "spacex": "SpaceX AI", "quora": "Quora AI",
+}
+AI_GROUPS = set(AI_PROVIDERS.values()) | {"海外 AI"}
+
 
 def active(text):
     for line in text.splitlines():
@@ -67,6 +74,7 @@ class ProfileTests(unittest.TestCase):
         self.assertFalse(bool(re.search(private, self.profile)), "检查本地引用、订阅或脚本")
         for setting in ("encrypted-dns-skip-cert-verification = false",
                         "udp-policy-not-supported-behaviour = REJECT",
+                        "icmp-forwarding = false",
                         "allow-wifi-access = false", "allow-hotspot-access = false",
                         "ipv6-vif = auto"):
             self.assertIn(setting, list(active(general)))
@@ -79,7 +87,7 @@ class ProfileTests(unittest.TestCase):
             r"(?i)(?:vless|vmess|trojan|ss|tuic|hysteria2)://[a-z0-9_+%-]+"
             r"|https?://[^/\s]+@|-----BEGIN [^-]*PRIVATE KEY-----"
             r"|(?:password|private-key|api-key)\s*=\s*[^\s,]+")
-        for path in [ROOT / "Surge.conf", *RULES.glob("*/*.list")]:
+        for path in [ROOT / "Surge.conf", ROOT / "Surge-AI-Strict.conf", *RULES.glob("*/*.list")]:
             if path.name.endswith(".local.list"):
                 continue
             self.assertFalse(bool(sensitive.search(path.read_text(encoding="utf-8"))), path.name)
@@ -91,8 +99,10 @@ class ProfileTests(unittest.TestCase):
         for name, params in self.groups.items():
             self.assertEqual(params[0], "select")
             choices = {v for v in params[1:] if "=" not in v}
-            self.assertTrue(builtins <= choices <= known, name)
-            self.assertIn("include-all-proxies=true" if name == "默认代理" else "include-other-group=默认代理", params)
+            self.assertTrue(choices <= known, name)
+            if name not in AI_GROUPS:
+                self.assertTrue(builtins <= choices, name)
+                self.assertIn("include-all-proxies=true" if name == "默认代理" else "include-other-group=默认代理", params)
             self.assertEqual(sum(v.startswith("category=") for v in params), 1)
             edges[name] = (choices | {v.split("=")[1] for v in params if v.startswith("include-other-group=")}) - builtins
         def visit(name, seen):
@@ -115,6 +125,44 @@ class ProfileTests(unittest.TestCase):
                               "哔哩哔哩大陆":"国内视频"}.items():
             self.assertEqual(self.groups[group][1], parent)
 
+    def test_ai_only_allows_proxies_or_rejection(self):
+        # Reject indirect DIRECT paths too, including recursive member imports.
+        for name in AI_GROUPS:
+            routing = [p for p in self.groups[name] if not p.startswith(("icon-url=", "category="))]
+            if name == "海外 AI":
+                self.assertEqual(routing, ["select", "REJECT", "include-all-proxies=true"])
+            else:
+                self.assertEqual(routing, ["select", "海外 AI", "REJECT", "include-other-group=海外 AI"], name)
+
+    def test_ai_coverage_in_offline_template(self):
+        # An unavailable remote rule server must not be needed for the local snapshot.
+        sections = re.split(r"(?m)^\[Ruleset ([^\]]+)\]\n", local_profile())
+        rules = list(active(sections[0].split("[Rule]\n")[1]))
+        embedded = dict(zip(sections[1::2], sections[2::2]))
+        sources = {f"ai-{slug}": (RULES / f"ai/{slug}.list", group, "extended-matching")
+                   for slug, group in AI_PROVIDERS.items()}
+        sources["ip-openai-voice"] = (RULES / "ip/openai-voice.list", "OpenAI", "no-resolve")
+        sources["ip-anthropic"] = (RULES / "ip/anthropic.list", "Anthropic", "no-resolve")
+        for index, (name, (path, group, option)) in enumerate(sources.items()):
+            self.assertEqual(rules[index], f"RULE-SET,{name},{group},{option}")
+            self.assertEqual(list(active(embedded[name])), list(active(path.read_text(encoding="utf-8"))))
+
+    def test_strict_session_has_no_direct_route(self):
+        text = (ROOT / "Surge-AI-Strict.conf").read_text(encoding="utf-8")
+        self.assertNotRegex(text, r"(?im)^\s*#!")
+        lines = list(active(text))
+        self.assertEqual(lines[lines.index("[Proxy]"):], [
+            "[Proxy]", "[Proxy Group]", "海外 AI = select, REJECT, include-all-proxies=true",
+            "[Rule]", "RULE-SET,LAN,REJECT,no-resolve", "FINAL,海外 AI,dns-failed"])
+        for option in ("encrypted-dns-follow-outbound-mode = true",
+                       "encrypted-dns-skip-cert-verification = false",
+                       "udp-policy-not-supported-behaviour = REJECT",
+                       "icmp-forwarding = false", "include-all-networks = true",
+                       "hijack-dns = *:53", "ipv6-vif = auto"):
+            self.assertIn(option, lines)
+        self.assertFalse(any("DIRECT" in row or row.startswith(("skip-proxy", "tun-excluded-routes"))
+                             for row in lines))
+
     def test_icons(self):
         seen = set()
         for name, params in self.groups.items():
@@ -128,7 +176,22 @@ class ProfileTests(unittest.TestCase):
             seen.add(digest)
 
     def test_resources_and_priority(self):
-        self.assertEqual(self.files[:2], [
+        domains = [["RULE-SET", BASE + f"rules/ai/{slug}.list", group, "extended-matching"]
+                   for slug, group in AI_PROVIDERS.items()]
+        ips = [["RULE-SET", BASE + "rules/ip/openai-voice.list", "OpenAI", "no-resolve"],
+               ["RULE-SET", BASE + "rules/ip/anthropic.list", "Anthropic", "no-resolve"]]
+        protected = domains + ips
+        self.assertEqual(self.files[:len(protected)], protected)
+        first_custom = next(i for i, row in enumerate(self.files) if "/rules/custom/" in row[1])
+        processes = self.files[len(protected):first_custom]
+        for kind, executable, group in processes:
+            self.assertEqual(kind, "PROCESS-NAME")
+            self.assertIn(group, AI_GROUPS)
+            self.assertNotIn("*", executable)
+        for app, group in (("ChatGPT", "OpenAI"), ("Codex", "OpenAI"), ("Claude", "Anthropic"),
+                           ("Gemini", "Google AI"), ("Antigravity", "Google AI"), ("Cursor", "SpaceX AI")):
+            self.assertIn(["PROCESS-NAME", f"/Applications/{app}.app/", group], processes)
+        self.assertEqual(self.files[first_custom:first_custom+2], [
             ["RULE-SET", BASE+"rules/custom/proxy.list", "默认代理", "no-resolve"],
             ["RULE-SET", BASE+"rules/custom/direct.list", "DIRECT", "no-resolve"]])
         self.assertEqual(self.files[-3:], [
@@ -161,6 +224,8 @@ class ProfileTests(unittest.TestCase):
     def test_domain_examples(self):
         examples = {
             "OpenAI":"chatgpt.com api.openai.com", "Anthropic":"api.anthropic.com",
+            "SpaceX AI":"grok.com api.x.ai cursor.com", "Meta AI":"muse.ai meta.ai",
+            "Mistral AI":"api.mistral.ai", "Quora AI":"poe.com", "Perplexity":"www.perplexity.ai",
             "Google AI":"gemini.google.com us-central1-aiplatform.googleapis.com",
             "Google":"accounts.google.com maps.googleapis.com", "GitHub":"api.github.com raw.githubusercontent.com ghcr.io",
             "Microsoft AI":"copilot.microsoft.com copilot-proxy.githubusercontent.com",
