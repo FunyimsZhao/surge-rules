@@ -6,6 +6,39 @@ from pathlib import Path
 
 from rule_utils import BASE, ROOT
 
+# Preserve the original menu names for people who prefer the Chinese snapshot.
+ZH_LABELS = {
+    "Default Proxy": "默认代理",
+    "AI (CN)": "国内 AI",
+    "AI (Global)": "海外 AI",
+    "Video (CN)": "国内视频",
+    "Video (Global)": "海外视频",
+    "Shopping (CN)": "国内购物",
+    "Shopping (Global)": "海外购物",
+    "Gaming (CN)": "国内游戏",
+    "Gaming (Global)": "海外游戏",
+    "Bilibili (CN)": "哔哩哔哩大陆",
+    "Dev Tools (Global)": "海外开发",
+    "Apple (CN)": "Apple 中国",
+    "Apple (Global)": "Apple 全球",
+    "Microsoft (CN)": "微软中国",
+    "Microsoft (Global)": "微软全球",
+    "Social (Global)": "海外社交",
+    "General": "常用",
+    "AI Providers": "AI 厂商",
+    "Media": "影音",
+    "Dev & Platforms": "开发与系统",
+    "Social & Payments": "社交支付",
+}
+
+
+def chinese_labels(template):
+    # Translate whole group names, menu categories and references only. Do this
+    # before embedding local paths and lists so their contents stay untouched.
+    labels = "|".join(map(re.escape, ZH_LABELS))
+    pattern = rf"(^|, ?|include-other-group=|category=|「)({labels})(?= = select,|,|」|$)"
+    return re.sub(pattern, lambda m: m[1] + ZH_LABELS[m[2]], template, flags=re.MULTILINE)
+
 
 def inline_body(path):
     # External lists must not become profile sections or include directives.
@@ -15,8 +48,10 @@ def inline_body(path):
     return text.strip()
 
 
-def local_profile():
+def local_profile(lang="en"):
     text = (ROOT / "Surge.conf").read_text(encoding="utf-8")
+    if lang == "zh":
+        text = chinese_labels(text)
     sets = []
 
     def embed(match):
@@ -42,11 +77,14 @@ def local_profile():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("output", nargs="?", type=Path, default=ROOT / "Surge-Preview.local.conf")
-    output = parser.parse_args().output
+    parser.add_argument("--lang", choices=("en", "zh"), default="en", help="策略组和菜单语言，默认英文")
+    parser.add_argument("output", nargs="?", type=Path)
+    args = parser.parse_args()
+    filename = "Surge-Preview-ZH.local.conf" if args.lang == "zh" else "Surge-Preview.local.conf"
+    output = args.output or ROOT / filename
     if not output.name.endswith(".local.conf"):
         parser.error("请使用 *.local.conf 文件名，避免误提交")
-    content = local_profile()
+    content = local_profile(args.lang)
     try:
         with output.open("x", encoding="utf-8") as f:
             f.write(content)

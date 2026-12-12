@@ -260,14 +260,14 @@ func section(_ name: String, _ x: CGFloat, _ y: CGFloat, _ width: CGFloat) {
   }
 }
 
-try render(1800, 1140, to: "docs/policy-icons.png") {
-  fill(Path(rect: NSRect(x: 0, y: 0, width: 1800, height: 1140)), 0xf7f8fa)
-  section("常用", 36, 32, 1728)
-  section("AI 厂商", 36, 312, 1728)
-  section("影音", 36, 592, 1152)
-  section("社交支付", 1188, 592, 576)
-  section("开发与系统", 36, 872, 1728)
-  for y: CGFloat in [290, 570, 850] { stroke(line(46, y, 1754, y), 0xd9dfe7, 2) }
-  stroke(line(1172, 604, 1172, 816), 0xd9dfe7, 2)
+try render(2160, 1140, to: "docs/policy-icons.png") {
+  fill(Path(rect: NSRect(x: 0, y: 0, width: 2160, height: 1140)), 0xf7f8fa)
+  section("General", 45, 32, 2070)
+  section("AI Providers", 45, 312, 2070)
+  section("Media", 45, 592, 1380)
+  section("Social & Payments", 1425, 592, 690)
+  section("Dev & Platforms", 45, 872, 2070)
+  for y: CGFloat in [290, 570, 850] { stroke(line(55, y, 2105, y), 0xd9dfe7, 2) }
+  stroke(line(1409, 604, 1409, 816), 0xd9dfe7, 2)
   precondition(groups.isEmpty, "有未收录的分类")
 }

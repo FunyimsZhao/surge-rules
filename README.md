@@ -6,12 +6,12 @@
 
 | 配置 | 保护范围 | 代价与限制 |
 | --- | --- | --- |
-| [Surge-AI-Strict.conf](Surge-AI-Strict.conf) | 严格模式。所有进入规则引擎的应用连接只能交给选定节点或被拒绝，无需域名或 IP 清单。已知 LAN 目标拒绝，其余统一走「海外 AI」 | 其他网站也走该节点，失效时一并不可用。局域网和部分设备互联功能可能受影响 |
+| [Surge-AI-Strict.conf](Surge-AI-Strict.conf) | 严格模式。所有进入规则引擎的应用连接只能交给选定节点或被拒绝，无需域名或 IP 清单。已知 LAN 目标拒绝，其余统一走「AI (Global)」 | 其他网站也走该节点，失效时一并不可用。局域网和部分设备互联功能可能受影响 |
 | [Surge.conf](Surge.conf) | 日常模式。匹配海外 AI 的域名、可见 SNI / HTTP Host、已知 IP 和指定 Mac 进程优先于自定义直连和国内规则 | 保留国内直连。未命中、资源未就绪、共享服务或隐藏域名可能走其他规则 |
 
-**严格模式使用方法**　将严格配置单独导入本地，在 `[Proxy]` 添加已核实出口的可信远程代理。启用规则模式，在「海外 AI」指定该节点。Mac 开启增强模式和系统代理，iOS 保持 VPN 连接。首次未选择时会拒绝连接，请先保留原配置。不要添加直连别名、可直连的代理链或改写分流的模块。切换配置后重启现有 AI 客户端或浏览器，避免复用旧连接。
+**严格模式使用方法**　将严格配置单独导入本地，在 `[Proxy]` 添加已核实出口的可信远程代理。启用规则模式，在「AI (Global)」指定该节点。Mac 开启增强模式和系统代理，iOS 保持 VPN 连接。首次未选择时会拒绝连接，请先保留原配置。不要添加直连别名、可直连的代理链或改写分流的模块。切换配置后重启现有 AI 客户端或浏览器，避免复用旧连接。
 
-两份模板的「海外 AI」都使用手动选择，首项为 `REJECT`，只引入本机 `[Proxy]` 的节点。选中节点在列表中消失时回到第一项，节点仍在但不可用时请求失败。日常版厂商组的第一项是「海外 AI」，厂商单独选择的节点消失时会回到该组。需要停用某个厂商时直接将该组改为 `REJECT`。单独指定的厂商节点不会随总组切换。[手动选择规则](https://manual.nssurge.com/policy-groups/select.html) · [节点引入方式](https://manual.nssurge.com/policy-groups/policy-including.html)
+两份模板的「AI (Global)」都使用手动选择，首项为 `REJECT`，只引入本机 `[Proxy]` 的节点。选中节点在列表中消失时回到第一项，节点仍在但不可用时请求失败。日常版厂商组的第一项是「AI (Global)」，厂商单独选择的节点消失时会回到该组。需要停用某个厂商时直接将该组改为 `REJECT`。单独指定的厂商节点不会随总组切换。[手动选择规则](https://manual.nssurge.com/policy-groups/select.html) · [节点引入方式](https://manual.nssurge.com/policy-groups/policy-including.html)
 
 严格版使用 Cloudflare DoH，启用随规则出站、接管 53 端口 DNS 和 iOS 的 `include-all-networks`。代理服务器优先用 IP 并保留正确的 TLS SNI 和证书校验。若服务器填域名，请在本地 `[Host]` 映射其 IP，否则解析代理自身可能使 DoH 回退直连。系统连通性检测等流量与应用连接不同。[加密 DNS 的循环解析限制](https://manual.nssurge.com/dns/encrypted-dns.html)
 
@@ -20,28 +20,37 @@
 ## 安装日常分流配置
 
 1. 下载 [Surge.conf](https://raw.githubusercontent.com/FunyimsZhao/surge-rules/main/Surge.conf)，以 **本地可编辑配置** 导入 Surge 6。保留原配置以便切换。规则集首次加载时，设备需要能访问 GitHub Raw。
-2. 在这份本地配置中添加节点。自建 VLESS 可在 Surge Mac **6.12.0+** 或 iOS **6.0.0+** 的代理编辑器导入 `vless://` 链接；已有节点参数也可以手填。操作步骤及 REALITY、WebSocket、gRPC 示例见[自建 VLESS 接入指南](docs/vless.md)。有 Surge 格式订阅时，可在本地给「默认代理」所在行追加下方参数，同时使用订阅及本地节点。
-3. 在「默认代理」和「海外 AI」**分别选节点**，再切换到规则模式。两组首次选择前均为 `REJECT`。如果只给「默认代理」填写下方订阅参数，海外 AI 不会自动引入该订阅。请将可信 AI 节点单独导入本地 `[Proxy]`。
+2. 在这份本地配置中添加节点。自建 VLESS 可在 Surge Mac **6.12.0+** 或 iOS **6.0.0+** 的代理编辑器导入 `vless://` 链接；已有节点参数也可以手填。操作步骤及 REALITY、WebSocket、gRPC 示例见[自建 VLESS 接入指南](docs/vless.md)。有 Surge 格式订阅时，可在本地给「Default Proxy」所在行追加下方参数，同时使用订阅及本地节点。
+3. 在「Default Proxy」和「AI (Global)」**分别选节点**，再切换到规则模式。两组首次选择前均为 `REJECT`。如果只给「Default Proxy」填写下方订阅参数，海外 AI 不会自动引入该订阅。请将可信 AI 节点单独导入本地 `[Proxy]`。
 
 ```ini
 , policy-path=你的私有订阅地址
 ```
 
-除「海外 AI」和各海外 AI 厂商外，其他分类组可选择 `DIRECT`（直连）、`REJECT`（拒绝）、「默认代理」或具体节点。例如让 Apple 全球跟随「默认代理」，给 YouTube 单独指定节点。之后切换「默认代理」时，单独指定节点的组会继续使用各自的节点。
+除「AI (Global)」和各海外 AI 厂商外，其他分类组可选择 `DIRECT`（直连）、`REJECT`（拒绝）、「Default Proxy」或具体节点。例如让「Apple (Global)」跟随「Default Proxy」，给 YouTube 单独指定节点。之后切换「Default Proxy」时，单独指定节点的组会继续使用各自的节点。
 
-**从旧版升级**　保留个人的 `[Proxy]`、自定义组、本地引用和「默认代理」上的 `policy-path`。合并新版 `[General]`，完整替换「海外 AI」及 9 个厂商组的旧定义，按新版 `[Rule]` 同步顺序，将手动例外放在海外 AI 保护规则之后。重新选择「海外 AI」的节点。仅刷新外部资源无法更新策略和优先级。
+**从中文组名升级**　「默认代理」改为 `Default Proxy`，「海外 AI」改为 `AI (Global)`。请同时更新 `[Proxy Group]` 和 `[Rule]`，包括自定义规则及 `include-other-group` 中对旧组名的引用。保留个人的 `[Proxy]`、本地引用、自定义组和订阅参数，手动例外放在海外 AI 保护规则之后。重载后分别确认 `Default Proxy` 与 `AI (Global)` 的节点选择。仅刷新远程清单不会改名。
 
-**本机预览**　在 Mac 的仓库根目录运行 `python3 scripts/build_local.py`，导入生成的 `Surge-Preview.local.conf`。这份副本把 39 份规则集内嵌为快照，适合发布前检查或无法访问 GitHub Raw 时使用。它不自动下载规则，不含节点，图标使用本机文件 URL，显示取决于客户端的文件访问权限。再次生成可指定新文件名，例如 `python3 scripts/build_local.py Review.local.conf`，不会覆盖已有配置。副本含本机路径，请勿分享。
+**本机预览**　在 Mac 的仓库根目录选择下列命令生成日常版快照。导入对应文件即可切换组名语言。两种语言共用 39 份内嵌规则集，不自动下载规则，不含节点。图标使用本机文件 URL，显示取决于客户端的文件访问权限。再次生成可指定新文件名，例如 `python3 scripts/build_local.py Review.local.conf`，不会覆盖已有配置。副本含本机路径，请勿分享。
+
+| 组名语言 | 生成命令 | 本地文件 |
+| --- | --- | --- |
+| 英文（默认） | `python3 scripts/build_local.py` | `Surge-Preview.local.conf` |
+| 中文 | `python3 scripts/build_local.py --lang zh` | `Surge-Preview-ZH.local.conf` |
 
 ## 策略组和图标
 
-![34 个策略组按常用、AI 厂商、影音、社交支付、开发与系统分类，每组有独立图标](docs/policy-icons.png)
+![34 个策略组的英文名称与图标，按 General、AI Providers、Media、Social & Payments 和 Dev & Platforms 分类](docs/policy-icons.png)
 
 Surge Mac 6.10+ 在状态栏按 `category` 折叠子菜单，iOS 通过分类切换。分类只影响显示，出口由各组的选择决定。[Surge 策略组参数](https://manual.nssurge.com/policy-groups/parameters.html)
 
-- **常用**集中放置默认代理和国内外 AI、视频、购物、游戏。切换上级组时，只有选择跟随该组的服务会一起切换。
-- **开发与系统**中，GitHub 默认跟随「海外开发」，可为仓库、Raw 和 GHCR 单独选节点。Google 共享登录与通用 API 使用「Google」。Gemini、YouTube 和 GitHub Copilot 仍优先走各自专用组。
-- **社交支付**中，Telegram 和 PayPal 默认仍走「默认代理」，也可分别选择跟随「海外社交」和「海外购物」。
+组名中的 `(CN)` 表示中国大陆服务，`(Global)` 表示海外或国际版服务。后缀描述匹配范围，实际出口取决于所选节点。
+
+- **General** 收录 `Default Proxy` 以及 AI、视频、购物、游戏的地区组。
+- **AI Providers** 收录 9 个海外 AI 厂商组，默认跟随 `AI (Global)`。
+- **Media** 收录 `Bilibili (CN)`、YouTube、Netflix、Disney+、TikTok、Spotify。
+- **Dev & Platforms** 中，GitHub 默认跟随 `Dev Tools (Global)`，可为仓库、Raw 和 GHCR 单独选节点。Google 共享登录与通用 API 使用 Google 组。Gemini、YouTube 和 GitHub Copilot 仍优先走各自专用组。
+- **Social & Payments** 中，Telegram 和 PayPal 默认走 `Default Proxy`，也可分别选择跟随 `Social (Global)` 和 `Shopping (Global)`。
 
 仅更新菜单和图标时，将 [Surge.conf](Surge.conf) 中同名组的 `category` 和 `icon-url` 参数复制到本机并重新载入。图标由 [icons](icons) 托管。运行 `swift scripts/render_icons.swift` 可在 Mac 上重绘 9 个 AI 厂商和 4 个新增组的图标，再从配置及全部 PNG 生成预览图。
 
@@ -58,21 +67,21 @@ Surge 从上到下采用第一条命中的规则。下表列出首次使用时�
 
 | 顺序 | 匹配内容 | 默认出口 |
 | --- | --- | --- |
-| 1 | 海外 AI 域名、已知 IP、指定 Mac 应用及 CLI | 厂商组跟随「海外 AI」，未选节点时拒绝 |
-| 2 | 手动例外，先读 [proxy.list](rules/custom/proxy.list)，再读 [direct.list](rules/custom/direct.list)，然后匹配国内 AI | 默认代理 / 直连，国内 AI 默认直连 |
-| 3 | 哔哩哔哩大陆站；YouTube、Netflix、Disney+、TikTok | 前者跟随国内视频，其余分别跟随海外视频 |
-| 4 | Spotify、Telegram（含客户端直连数据中心 IP）、PayPal 国际站 | 各有独立策略组，跟随默认代理 |
-| 5 | 游戏、Apple、微软的国内和全球服务端点 | 国内组直连，全球组走默认代理 |
-| 6 | 其他国内与海外视频，以及国内与海外购物 | 国内直连，海外走默认代理 |
-| 7 | [GitHub](rules/services/github.list)、[海外开发](rules/domains/dev-global.list)、[Google](rules/services/google.list)、[海外社交](rules/domains/social-global.list)、[其他海外域名](rules/domains/other-global.list)，然后是[国内通用域名](rules/domains/cn.list)，包括 `.cn` | GitHub 跟随海外开发，海外最终跟随默认代理，国内直连 |
+| 1 | 海外 AI 域名、已知 IP、指定 Mac 应用及 CLI | 厂商组跟随「AI (Global)」，未选节点时拒绝 |
+| 2 | 手动例外，先读 [proxy.list](rules/custom/proxy.list)，再读 [direct.list](rules/custom/direct.list)，然后匹配 AI (CN) | Default Proxy / 直连，AI (CN) 默认直连 |
+| 3 | Bilibili (CN)、YouTube、Netflix、Disney+、TikTok | 前者跟随 Video (CN)，其余跟随 Video (Global) |
+| 4 | Spotify、Telegram（含客户端直接连接的数据中心 IP）、PayPal 国际站 | 各有独立策略组，跟随 Default Proxy |
+| 5 | 游戏、Apple、微软的国内和全球服务端点 | 国内组直连，全球组走 Default Proxy |
+| 6 | 其他国内与海外视频，以及国内与海外购物 | 国内直连，海外走 Default Proxy |
+| 7 | [GitHub](rules/services/github.list)、[Dev Tools (Global)](rules/domains/dev-global.list)、[Google](rules/services/google.list)、[Social (Global)](rules/domains/social-global.list)、[其他海外域名](rules/domains/other-global.list)，然后是[国内通用域名](rules/domains/cn.list)，包括 `.cn` | GitHub 跟随 Dev Tools (Global)，海外最终跟随 Default Proxy，国内直连 |
 | 8 | Surge 内建 `LAN`（不触发 DNS 解析）、[中国大陆 IPv4/IPv6 地址段](rules/ip/cn.list) | 直连 |
-| 9 | 其余目标，或在 IP 匹配阶段本地 DNS 解析失败 | 默认代理 |
+| 9 | 其余目标，或在 IP 匹配阶段本地 DNS 解析失败 | Default Proxy |
 
-例如 `copilot.microsoft.com` 优先进入「Microsoft AI」，`login.partner.microsoftonline.cn` 进入「微软中国」，`login.microsoftonline.com` 进入「微软全球」。地区按域名或地址判断；同一主机下的不同账号或 URL 地区共用出口。跨境 CDN 和实际部署地与注册地址不一致时，可用手动域名例外指定出口。
+例如 `copilot.microsoft.com` 优先进入「Microsoft AI」，`login.partner.microsoftonline.cn` 进入「Microsoft (CN)」，`login.microsoftonline.com` 进入「Microsoft (Global)」。地区按域名或地址判断；同一主机下的不同账号或 URL 地区共用出口。跨境 CDN 和实际部署地与注册地址不一致时，可用手动域名例外指定出口。
 
 ## 海外 AI 厂商
 
-各厂商组默认跟随「海外 AI」。在「OpenAI」组指定一个节点，Codex、ChatGPT 和 OpenAI API 会一起切换。
+各厂商组默认跟随「AI (Global)」。在「OpenAI」组指定一个节点，Codex、ChatGPT 和 OpenAI API 会一起切换。
 
 | 策略组 | 收录服务 |
 | --- | --- |
@@ -112,7 +121,7 @@ python3 scripts/update_domains.py --check
 
 在线核对上游可运行 `python3 scripts/update_cn_ip.py --check` 和 `python3 scripts/update_ai_rules.py --refresh-voice --check`。脚本拒绝重定向、超大输入、快照日期倒退，以及地址段数量减半以下或超过两倍的变化。APNIC 还会核对分类汇总和总记录数。出现异常时先人工核对来源和差异。
 
-启用日常版后，再查看当前运行实例的实际命中和出口。前四条预期依次进入 OpenAI、国内购物、Microsoft AI、GitHub。最后两条用一个国内 IP 模拟可见 SNI 和指定应用，预期分别命中 OpenAI 和 Anthropic。严格版下所有这些请求应进入「海外 AI」或被拒绝。`rule explain` 只解释规则，无法证明节点真实出口地区。
+启用日常版后，再查看当前运行实例的实际命中和出口。前四条预期依次进入 OpenAI、Shopping (CN)、Microsoft AI、GitHub。最后两条用一个国内 IP 模拟可见 SNI 和指定应用，预期分别命中 OpenAI 和 Anthropic。严格版下所有这些请求应进入「AI (Global)」或被拒绝。`rule explain` 只解释规则，无法证明节点真实出口地区。
 
 ```sh
 /Applications/Surge.app/Contents/Applications/surge-cli rule explain chatgpt.com

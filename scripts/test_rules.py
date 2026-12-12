@@ -6,7 +6,7 @@ from fnmatch import fnmatchcase
 from hashlib import sha256
 from ipaddress import ip_address, ip_network
 
-from build_local import local_profile
+from build_local import ZH_LABELS, local_profile
 from rule_utils import BASE, ROOT, RULES
 from update_domains import combined_lists
 
@@ -15,7 +15,7 @@ AI_PROVIDERS = {
     "microsoft": "Microsoft AI", "meta": "Meta AI", "perplexity": "Perplexity",
     "mistral": "Mistral AI", "spacex": "SpaceX AI", "quora": "Quora AI",
 }
-AI_GROUPS = set(AI_PROVIDERS.values()) | {"海外 AI"}
+AI_GROUPS = set(AI_PROVIDERS.values()) | {"AI (Global)"}
 
 
 def active(text):
@@ -102,7 +102,7 @@ class ProfileTests(unittest.TestCase):
             self.assertTrue(choices <= known, name)
             if name not in AI_GROUPS:
                 self.assertTrue(builtins <= choices, name)
-                self.assertIn("include-all-proxies=true" if name == "默认代理" else "include-other-group=默认代理", params)
+                self.assertIn("include-all-proxies=true" if name == "Default Proxy" else "include-other-group=Default Proxy", params)
             self.assertEqual(sum(v.startswith("category=") for v in params), 1)
             edges[name] = (choices | {v.split("=")[1] for v in params if v.startswith("include-other-group=")}) - builtins
         def visit(name, seen):
@@ -119,20 +119,36 @@ class ProfileTests(unittest.TestCase):
             policy = group
             while policy in self.groups:
                 policy = self.groups[policy][1]
-            direct = group.startswith("国内") or group in ("Apple 中国", "微软中国", "哔哩哔哩大陆")
+            direct = group.endswith(" (CN)")
             self.assertEqual(policy, "DIRECT" if direct else "REJECT", group)
-        for group, parent in {"OpenAI":"海外 AI", "YouTube":"海外视频", "GitHub":"海外开发",
-                              "哔哩哔哩大陆":"国内视频"}.items():
+        for group, parent in {"OpenAI":"AI (Global)", "YouTube":"Video (Global)", "GitHub":"Dev Tools (Global)",
+                              "Bilibili (CN)":"Video (CN)"}.items():
             self.assertEqual(self.groups[group][1], parent)
+
+    def test_menu_languages_preserve_routes(self):
+        categories = {p.split("=", 1)[1] for params in self.groups.values()
+                      for p in params if p.startswith("category=")}
+        self.assertEqual(categories, {"General", "AI Providers", "Media", "Dev & Platforms", "Social & Payments"})
+        self.assertTrue(all(name.isascii() for name in self.groups))
+        en, rules = local_profile().split("[Ruleset ", 1)
+        zh, translated_rules = local_profile("zh").split("[Ruleset ", 1)
+        self.assertEqual(rules, translated_rules)
+        self.assertIn("[General]", zh)
+        self.assertIn("海外 AI = select, REJECT, include-all-proxies=true", zh)
+        self.assertIn("FINAL,默认代理,dns-failed", zh)
+        for english, chinese in ZH_LABELS.items():
+            self.assertIn(chinese, zh)
+            zh = zh.replace(chinese, english)
+        self.assertEqual(list(active(zh)), list(active(en)))
 
     def test_ai_only_allows_proxies_or_rejection(self):
         # Reject indirect DIRECT paths too, including recursive member imports.
         for name in AI_GROUPS:
             routing = [p for p in self.groups[name] if not p.startswith(("icon-url=", "category="))]
-            if name == "海外 AI":
+            if name == "AI (Global)":
                 self.assertEqual(routing, ["select", "REJECT", "include-all-proxies=true"])
             else:
-                self.assertEqual(routing, ["select", "海外 AI", "REJECT", "include-other-group=海外 AI"], name)
+                self.assertEqual(routing, ["select", "AI (Global)", "REJECT", "include-other-group=AI (Global)"], name)
 
     def test_ai_coverage_in_offline_template(self):
         # An unavailable remote rule server must not be needed for the local snapshot.
@@ -152,8 +168,8 @@ class ProfileTests(unittest.TestCase):
         self.assertNotRegex(text, r"(?im)^\s*#!")
         lines = list(active(text))
         self.assertEqual(lines[lines.index("[Proxy]"):], [
-            "[Proxy]", "[Proxy Group]", "海外 AI = select, REJECT, include-all-proxies=true",
-            "[Rule]", "RULE-SET,LAN,REJECT,no-resolve", "FINAL,海外 AI,dns-failed"])
+            "[Proxy]", "[Proxy Group]", "AI (Global) = select, REJECT, include-all-proxies=true",
+            "[Rule]", "RULE-SET,LAN,REJECT,no-resolve", "FINAL,AI (Global),dns-failed"])
         for option in ("encrypted-dns-follow-outbound-mode = true",
                        "encrypted-dns-skip-cert-verification = false",
                        "udp-policy-not-supported-behaviour = REJECT",
@@ -192,11 +208,11 @@ class ProfileTests(unittest.TestCase):
                            ("Gemini", "Google AI"), ("Antigravity", "Google AI"), ("Cursor", "SpaceX AI")):
             self.assertIn(["PROCESS-NAME", f"/Applications/{app}.app/", group], processes)
         self.assertEqual(self.files[first_custom:first_custom+2], [
-            ["RULE-SET", BASE+"rules/custom/proxy.list", "默认代理", "no-resolve"],
+            ["RULE-SET", BASE+"rules/custom/proxy.list", "Default Proxy", "no-resolve"],
             ["RULE-SET", BASE+"rules/custom/direct.list", "DIRECT", "no-resolve"]])
         self.assertEqual(self.files[-3:], [
             ["RULE-SET", "LAN", "DIRECT", "no-resolve"],
-            ["RULE-SET", BASE+"rules/ip/cn.list", "DIRECT"], ["FINAL", "默认代理", "dns-failed"]])
+            ["RULE-SET", BASE+"rules/ip/cn.list", "DIRECT"], ["FINAL", "Default Proxy", "dns-failed"]])
         urls = [u for k,u,*_ in self.files if k == "RULE-SET" and u != "LAN"]
         self.assertEqual(len(set(urls)), len(urls))
         legacy = combined_lists()
@@ -229,14 +245,14 @@ class ProfileTests(unittest.TestCase):
             "Google AI":"gemini.google.com us-central1-aiplatform.googleapis.com",
             "Google":"accounts.google.com maps.googleapis.com", "GitHub":"api.github.com raw.githubusercontent.com ghcr.io",
             "Microsoft AI":"copilot.microsoft.com copilot-proxy.githubusercontent.com",
-            "微软全球":"login.microsoftonline.com login.windows.net", "微软中国":"login.partner.microsoftonline.cn",
-            "国内 AI":"yiyan.baidu.com", "国内视频":"v.qq.com", "海外视频":"bilibili.tv",
-            "YouTube":"youtubei.googleapis.com yt3.googleusercontent.com", "哔哩哔哩大陆":"a.bilivideo.cn",
-            "海外开发":"registry.npmjs.org pypi.org", "海外社交":"discord.gg x.com", "Telegram":"t.me",
-            "Apple 全球":"idmsa.apple.com appleid.cdn-apple.com", "Apple 中国":"icloud.com.cn",
-            "国内购物":"www.taobao.com", "海外购物":"amazon.co.jp", "PayPal":"paypal.me",
-            "国内游戏":"lol.qq.com", "海外游戏":"store.steampowered.com", "DIRECT":"example.cn",
-            "默认代理":"wikipedia.org", None:"notgithub.com github.com.example swcdn.apple.com"}
+            "Microsoft (Global)":"login.microsoftonline.com login.windows.net", "Microsoft (CN)":"login.partner.microsoftonline.cn",
+            "AI (CN)":"yiyan.baidu.com", "Video (CN)":"v.qq.com", "Video (Global)":"bilibili.tv",
+            "YouTube":"youtubei.googleapis.com yt3.googleusercontent.com", "Bilibili (CN)":"a.bilivideo.cn",
+            "Dev Tools (Global)":"registry.npmjs.org pypi.org", "Social (Global)":"discord.gg x.com", "Telegram":"t.me",
+            "Apple (Global)":"idmsa.apple.com appleid.cdn-apple.com", "Apple (CN)":"icloud.com.cn",
+            "Shopping (CN)":"www.taobao.com", "Shopping (Global)":"amazon.co.jp", "PayPal":"paypal.me",
+            "Gaming (CN)":"lol.qq.com", "Gaming (Global)":"store.steampowered.com", "DIRECT":"example.cn",
+            "Default Proxy":"wikipedia.org", None:"notgithub.com github.com.example swcdn.apple.com"}
         for expected, hosts in examples.items():
             for host in hosts.split():
                 found = next((g for k,p,g,f in self.domains if f.parent.name != "custom" and matches(k,p,host)), None)
