@@ -4,7 +4,7 @@ import argparse
 import re
 from pathlib import Path
 
-from rule_utils import BASE, ROOT
+from rule_utils import BASE, ROOT, read_rule_list, ruleset_reference
 
 # Preserve the original menu names for people who prefer the Chinese snapshot.
 ZH_LABELS = {
@@ -40,39 +40,64 @@ def chinese_labels(template):
     return re.sub(pattern, lambda m: m[1] + ZH_LABELS[m[2]], template, flags=re.MULTILINE)
 
 
+def resource_path(url, pattern):
+    if not url.startswith(BASE) or not re.fullmatch(pattern, url[len(BASE):]):
+        raise ValueError("预览只接受本仓库的公开规则和图标地址")
+    path = ROOT / url[len(BASE):]
+    if path.resolve() != path or not path.is_file():
+        raise ValueError(f"资源不存在或是符号链接 {path.name}")
+    return path
+
+
 def inline_body(path):
-    # External lists must not become profile sections or include directives.
-    text = path.read_text(encoding="utf-8-sig")
-    if re.search(r"(?m)^\s*(?:\[|#!)", text):
-        raise ValueError(f"规则集含配置段或指令 {path.name}")
-    return text.strip()
+    return read_rule_list(path, domains_only=path.parent.name in ("ai", "domains"))
 
 
 def local_profile(lang="en"):
-    text = (ROOT / "Surge.conf").read_text(encoding="utf-8")
+    text = (ROOT / "Surge.conf").read_text(encoding="utf-8-sig")
     if lang == "zh":
         text = chinese_labels(text)
-    sets = []
+    return embed_resources(text)
 
-    def embed(match):
-        relative = match[1]
-        path = ROOT / relative
-        if path.resolve() != path:
-            raise ValueError(f"不接受符号链接 {relative}")
-        if relative.startswith("icons/"):
-            if not path.is_file():
-                raise ValueError(f"缺少 {relative}")
-            return path.as_uri()
-        name = path.parent.name + "-" + path.stem
-        sets.append(f"[Ruleset {name}]\n" + inline_body(path))
-        return name
 
-    template = re.sub(re.escape(BASE) + r"(rules/[a-z]+/[a-z0-9-]+\.list|icons/[a-z0-9-]+\.png)",
-                      embed, text)
-    if BASE in template or not sets:
+def embed_resources(text):
+    sets = {}
+    lines = []
+    section = None
+
+    def local_icon(match):
+        path = resource_path(match[2], r"icons/[a-z0-9-]+\.png")
+        return match[1] + path.as_uri()
+
+    for number, line in enumerate(text.splitlines(keepends=True), 1):
+        # Only rewrite complete resource fields. Ignore example URLs in comments.
+        entry = line.strip()
+        if entry.startswith("#!"):
+            raise ValueError(f"主配置第 {number} 行含外部指令")
+        if not entry or entry.startswith(("#", ";", "//")):
+            lines.append(line)
+            continue
+        if entry.startswith("["):
+            section = entry.lower()
+        elif section == "[proxy]" or re.search(r"(?i),\s*policy-path\s*=", entry):
+            raise ValueError(f"主配置第 {number} 行含节点或订阅，请使用公开模板")
+        url = ruleset_reference(entry)
+        if url is None:
+            if re.search(r"(?i)\b(?:RULE|DOMAIN)-SET\s*,", entry):
+                raise ValueError(f"主配置第 {number} 行含无法内嵌的规则集")
+            line = re.sub(r"(?i)(,\s*icon-url\s*=\s*)([^,\s]+)", local_icon, line)
+        elif url != "LAN":
+            path = resource_path(url, r"rules/[a-z]+/[a-z0-9-]+\.list")
+            name = path.parent.name + "-" + path.stem
+            if name not in sets:
+                sets[name] = f"[Ruleset {name}]\n" + inline_body(path)
+            line = line.replace(url, name, 1)
+        lines.append(line)
+
+    if not sets:
         raise ValueError("存在无法内嵌的资源，请核对主配置")
-    return ("# 本机预览。规则为生成时的快照，图标引用本机仓库。\n" + template
-            + "\n" + "\n\n".join(sets) + "\n")
+    return ("# 本机预览。规则为生成时的快照，图标引用本机仓库。\n" + "".join(lines)
+            + "\n" + "\n\n".join(sets.values()) + "\n")
 
 
 if __name__ == "__main__":

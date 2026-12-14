@@ -3,7 +3,7 @@
 import argparse
 import re
 
-from rule_utils import BASE, ROOT, RULES, save_or_check
+from rule_utils import BASE, ROOT, RULES, read_rule_list, ruleset_reference, save_or_check
 
 GLOBAL_SOURCES = ("services/github.list", "domains/dev-global.list", "services/google.list",
                   "domains/social-global.list", "domains/other-global.list")
@@ -15,10 +15,7 @@ def combine(title, sources):
         path = RULES / name
         if path.resolve() != path:
             raise ValueError(f"不接受重定向的规则路径 {name}")
-        body = path.read_text(encoding="utf-8").strip()
-        if not any(line.startswith("DOMAIN") for line in body.splitlines()):
-            raise ValueError(f"域名清单为空 {name}")
-        chunks.append(body)
+        chunks.append(read_rule_list(path, domains_only=True))
     if not chunks:
         raise ValueError(f"缺少{title}域名清单")
     return (f"# 旧版「{title}」合并域名表。由 python3 scripts/update_domains.py 生成。\n\n"
@@ -27,8 +24,13 @@ def combine(title, sources):
 
 def public_providers(profile):
     # Only allow named public lists. A glob would also publish ignored *.local.list files.
-    return sorted(re.findall(r"^RULE-SET," + re.escape(BASE) + r"rules/(ai/[a-z0-9-]+\.list),",
-                             profile, re.MULTILINE))
+    provider = re.compile(re.escape(BASE) + r"rules/(ai/[a-z0-9-]+\.list)")
+    sources = set()
+    for line in profile.splitlines():
+        match = provider.fullmatch(ruleset_reference(line) or "")
+        if match:
+            sources.add(match[1])
+    return sorted(sources)
 
 
 def legacy_domains():

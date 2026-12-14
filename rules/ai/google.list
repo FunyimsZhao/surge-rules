@@ -20,5 +20,12 @@ DOMAIN-WILDCARD,*-aiplatform.googleapis.com
 DOMAIN,aiplatform.us.rep.googleapis.com
 DOMAIN,aiplatform.eu.rep.googleapis.com
 DOMAIN,aiplatform.mtls.googleapis.com
+# Antigravity 企业版使用的 Discovery Engine 接口，其他访问这些主机的应用也会命中。
+DOMAIN,discoveryengine.googleapis.com
+DOMAIN,us-discoveryengine.googleapis.com
+DOMAIN,eu-discoveryengine.googleapis.com
+DOMAIN,discoveryengine.mtls.googleapis.com
+DOMAIN,us-discoveryengine.mtls.googleapis.com
+DOMAIN,eu-discoveryengine.mtls.googleapis.com
 DOMAIN,antigravity-hub-auto-updater-974169037036.us-central1.run.app
 DOMAIN,antigravity-cli-auto-updater-974169037036.us-central1.run.app

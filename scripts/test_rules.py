@@ -37,6 +37,8 @@ class ProfileTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.profile = (ROOT / "Surge.conf").read_text(encoding="utf-8")
+        cls.preview = local_profile()
+        cls.preview_zh = local_profile("zh")
         cls.groups, cls.domains, cls.networks, cls.files = {}, [], [], []
         section = None
         for line in active(cls.profile):
@@ -48,7 +50,7 @@ class ProfileTests(unittest.TestCase):
                     raise ValueError(f"重复组名 {name}")
                 cls.groups[name] = params.split(", ")
             elif section == "[Rule]":
-                cls.files.append(line.split(","))
+                cls.files.append([field.strip() for field in line.split(",")])
         for kind, url, group, *options in cls.files:
             if kind != "RULE-SET" or url == "LAN":
                 continue
@@ -130,8 +132,8 @@ class ProfileTests(unittest.TestCase):
                       for p in params if p.startswith("category=")}
         self.assertEqual(categories, {"General", "AI Providers", "Media", "Dev & Platforms", "Social & Payments"})
         self.assertTrue(all(name.isascii() for name in self.groups))
-        en, rules = local_profile().split("[Ruleset ", 1)
-        zh, translated_rules = local_profile("zh").split("[Ruleset ", 1)
+        en, rules = self.preview.split("[Ruleset ", 1)
+        zh, translated_rules = self.preview_zh.split("[Ruleset ", 1)
         self.assertEqual(rules, translated_rules)
         self.assertIn("[General]", zh)
         self.assertIn("海外 AI = select, REJECT, include-all-proxies=true", zh)
@@ -150,18 +152,23 @@ class ProfileTests(unittest.TestCase):
             else:
                 self.assertEqual(routing, ["select", "AI (Global)", "REJECT", "include-other-group=AI (Global)"], name)
 
-    def test_ai_coverage_in_offline_template(self):
-        # An unavailable remote rule server must not be needed for the local snapshot.
-        sections = re.split(r"(?m)^\[Ruleset ([^\]]+)\]\n", local_profile())
+    def test_offline_template_preserves_every_rule(self):
+        sections = re.split(r"(?m)^\[Ruleset ([^\]]+)\]\n", self.preview)
         rules = list(active(sections[0].split("[Rule]\n")[1]))
         embedded = dict(zip(sections[1::2], sections[2::2]))
-        sources = {f"ai-{slug}": (RULES / f"ai/{slug}.list", group, "extended-matching")
-                   for slug, group in AI_PROVIDERS.items()}
-        sources["ip-openai-voice"] = (RULES / "ip/openai-voice.list", "OpenAI", "no-resolve")
-        sources["ip-anthropic"] = (RULES / "ip/anthropic.list", "Anthropic", "no-resolve")
-        for index, (name, (path, group, option)) in enumerate(sources.items()):
-            self.assertEqual(rules[index], f"RULE-SET,{name},{group},{option}")
-            self.assertEqual(list(active(embedded[name])), list(active(path.read_text(encoding="utf-8"))))
+        self.assertEqual(len(embedded), len(sections[1::2]), "内嵌规则集重名")
+        self.assertEqual(len(rules), len(self.files))
+        for original, local in zip(self.files, rules):
+            expected = original.copy()
+            if original[0] == "RULE-SET" and original[1] != "LAN":
+                path = ROOT / original[1][len(BASE):]
+                name = f"{path.parent.name}-{path.stem}"
+                expected[1] = name
+                self.assertEqual(embedded.pop(name).strip(),
+                                 path.read_text(encoding="utf-8-sig").strip(), name)
+            self.assertEqual([field.strip() for field in local.split(",")], expected)
+        self.assertFalse(embedded, "存在未引用的内嵌规则集")
+        self.assertNotIn(BASE, self.preview)
 
     def test_strict_session_has_no_direct_route(self):
         text = (ROOT / "Surge-AI-Strict.conf").read_text(encoding="utf-8")
@@ -220,9 +227,6 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual({ROOT / u[len(BASE):] for u in urls}, public - legacy.keys())
         for path, generated in legacy.items():
             self.assertEqual(path.read_text(encoding="utf-8"), generated)
-        local = local_profile()
-        self.assertNotIn(BASE, local)
-        self.assertEqual(len(urls), local.count("[Ruleset "))
 
     def test_domain_priority(self):
         previous = []
@@ -257,6 +261,32 @@ class ProfileTests(unittest.TestCase):
             for host in hosts.split():
                 found = next((g for k,p,g,f in self.domains if f.parent.name != "custom" and matches(k,p,host)), None)
                 self.assertEqual(found, expected, host)
+
+    def test_ai_service_endpoints_and_shared_hosts(self):
+        # Check the provider boundary without prescribing the user's custom routes.
+        examples = {
+            "Google AI": [region + "discoveryengine" + tls + ".googleapis.com"
+                          for region in ("", "us-", "eu-") for tls in ("", ".mtls")],
+            "Microsoft AI": ["copilot.cloud.microsoft"] + [
+                "production-copilot-host" + region + ".webpubsub.azure.com"
+                for region in ("", "-centralus", "-centralus-02", "-eastasia",
+                               "-austriaeast", "-westus", "-westus3")],
+            "SpaceX AI": ["agent-stores.s3.us-east-1.amazonaws.com",
+                          "agent-stores.s3.amazonaws.com", "cursor.blob.core.windows.net"],
+            "Google": ["storage.googleapis.com", "accounts.google.com"],
+            "GitHub": ["api.github.com", "github.com"],
+            "Microsoft (Global)": ["login.microsoftonline.com"],
+        }
+        def first(host):
+            return next((g for k, p, g, path in self.domains
+                         if path.parent.name != "custom" and matches(k, p, host)), None)
+
+        for policy, hosts in examples.items():
+            for host in hosts:
+                self.assertEqual(first(host), policy, host)
+        for host in ("other.webpubsub.azure.com", "other.s3.amazonaws.com",
+                     "other.blob.core.windows.net", "outlook.cloud.microsoft"):
+            self.assertNotIn(first(host), AI_GROUPS, host)
 
     def test_ip_ranges(self):
         public = []

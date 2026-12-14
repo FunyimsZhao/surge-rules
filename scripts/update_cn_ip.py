@@ -10,7 +10,7 @@ from ipaddress import (
 )
 from pathlib import Path
 
-from rule_utils import RULES, read_source, save_or_check
+from rule_utils import RULES, check_ip_change, is_public_network, read_source, save_or_check
 
 SOURCE = "https://ftp.apnic.net/stats/apnic/delegated-apnic-latest"
 OUTPUT = RULES / "ip/cn.list"
@@ -23,7 +23,8 @@ def generate(data):
                if line.strip() and not line.startswith("#"))
     header = next(records, [])
     if (len(header) != 7 or header[:2] != ["2", "apnic"]
-            or not re.fullmatch(r"[0-9]{8}", header[2]) or not header[3].isdigit()):
+            or not header[3].isdigit()
+            or not all(re.fullmatch(r"[0-9]{8}", header[i]) for i in (2, 4, 5))):
         raise ValueError("输入缺少有效的 APNIC v2 报告头")
     report_date = datetime.strptime(header[5], "%Y%m%d").date()
 
@@ -43,8 +44,10 @@ def generate(data):
         counts[family] += 1
         if country != "CN" or family == "asn":
             continue
-        if status not in {"allocated", "assigned"}:
+        if status in {"available", "reserved"}:
             continue
+        if status not in {"allocated", "assigned"}:
+            raise ValueError("未知的 CN 地址分配状态，保留现有列表")
         if not amount.isdigit() or int(amount) < 1:
             raise ValueError("分配数量或前缀长度无效")
         if family == "ipv4":
@@ -52,6 +55,8 @@ def generate(data):
             last = first + (int(amount) - 1)
             networks[family].extend(summarize_address_range(first, last))
         elif family == "ipv6":
+            if "%" in start:
+                raise ValueError("APNIC IPv6 分配记录不能含接口标识")
             networks[family].append(IPv6Network((start, int(amount))))
 
     if (set(expected) != {"asn", "ipv4", "ipv6"} or dict(counts) != expected
@@ -66,13 +71,16 @@ def generate(data):
     ]
     for family, rule in (("ipv4", "IP-CIDR"), ("ipv6", "IP-CIDR6")):
         min_prefix = MIN_PREFIX[family]
+        # Merging adjacent allocations preserves the address total. An overlap
+        # or duplicated allocation would otherwise disappear during collapse.
+        remaining = sum(net.num_addresses for net in networks[family])
         for network in collapse_addresses(networks[family]):
-            if (not network.is_global or network.is_multicast
-                    or network.is_private or network.is_loopback
-                    or network.is_link_local or network.is_reserved
-                    or network.prefixlen < min_prefix):
+            remaining -= network.num_addresses
+            if not is_public_network(network) or network.prefixlen < min_prefix:
                 raise ValueError(f"报告出现特殊用途或异常超大地址段 {network}，请核查")
             lines.append(f"{rule},{network}")
+        if remaining:
+            raise ValueError(f"APNIC 的 CN {family} 分配记录存在重叠，请核查")
     return "\n".join(lines) + "\n"
 
 
@@ -85,10 +93,7 @@ def check_change(previous, current):
 
     if any(new < old for new, old in zip(version(current), version(previous))):
         raise ValueError("APNIC 数据日期或报告编号倒退，保留现有列表")
-    for rule in ("IP-CIDR,", "IP-CIDR6,"):
-        old, new = previous.count(rule), current.count(rule)
-        if new * 2 < old or new > old * 2:
-            raise ValueError(f"{rule} 数量异常，请人工复核")
+    check_ip_change(previous, current)
 
 
 def main():

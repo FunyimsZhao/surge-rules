@@ -95,13 +95,17 @@ Surge 从上到下采用第一条命中的规则。下表列出首次使用时�
 | [SpaceX AI](rules/ai/spacex.list) | Grok、Grok Build（Cursor）、编程智能体及云端工作区 |
 | [Quora AI](rules/ai/quora.list) | Poe 和平台内的机器人 |
 
-**域名与进程**　[Codex 模型流](https://help.openai.com/en/articles/9247338-network-recommendations-for-chatgpt-errors-on-web-and-apps) 使用 `chatgpt.com`，由 OpenAI 主域规则覆盖。[Antigravity](https://antigravity.google/docs/enterprise/)、[GitHub Copilot](https://docs.github.com/en/copilot/reference/copilot-allowlist-reference) 和 [Cursor](https://cursor.com/docs/enterprise/network-configuration) 优先按服务端点匹配。Mac 还按 [Surge.conf](Surge.conf) 中的应用包路径或独立 CLI 文件名匹配，命中时共享登录、外部站点等请求也会走相应组。若应用安装在其他目录，请相应调整路径。iOS、普通浏览器、由系统代发的请求及以通用解释器运行的工具无法依靠这些进程规则兜底。[Surge 进程规则](https://manual.nssurge.com/rules/process.html)
+**按域名匹配**　[Codex 模型流](https://help.openai.com/en/articles/9247338-network-recommendations-for-chatgpt-errors-on-web-and-apps) 使用 `chatgpt.com`。[Microsoft Copilot](https://learn.microsoft.com/en-us/copilot/plan/microsoft-copilot-requirements) 的 `copilot.cloud.microsoft` 和 [GitHub Copilot 的 WebSocket 主机](https://docs.github.com/en/copilot/reference/copilot-allowlist-reference) 走 Microsoft AI。[Antigravity 企业版](https://antigravity.google/docs/enterprise/) 使用的六个 Discovery Engine 主机走 Google AI，其他应用访问相同主机也会命中。[Grok Build](https://docs.grok.com/build/agents-window/enterprise/network-configuration) 的文件同步和远程开发组件按具体主机匹配，其他 S3 和 Azure 存储主机沿用原分流。
+
+**按进程匹配**　Mac 还按 [Surge.conf](Surge.conf) 中的应用包路径或独立 CLI 文件名匹配，命中时共享登录、外部站点等请求也会走相应组。若应用安装在其他目录，请相应调整路径。iOS、普通浏览器、由系统代发的请求及以通用解释器运行的工具无法依靠这些进程规则兜底。[Surge 进程规则](https://manual.nssurge.com/rules/process.html)
 
 **IP 范围**　[ChatGPT Voice](rules/ip/openai-voice.list) 使用 [OpenAI 公布的语音目标 IP](https://openai.com/chatgpt-voice.json)，[Claude API](rules/ip/anthropic.list) 使用 [Anthropic 公布的 IPv4 和 IPv6 入口](https://platform.claude.com/docs/en/api/ip-addresses)。规则设有 `no-resolve`，可匹配直接连接的 IP，不为检查这些地址额外触发 DNS。语音优先使用 UDP 3478，请给 OpenAI 组选择支持 UDP 转发的节点。爬虫、Webhook、云端智能体的出站 IP 和共享 CDN 整段均未纳入。
 
 维护时编辑 [rules/ai](rules/ai) 中对应的厂商域名文件，再运行 `python3 scripts/update_domains.py` 重建两份旧版合并表。AI 部分只读取主配置明确引用的公开厂商文件。运行 `python3 scripts/update_ai_rules.py --refresh-voice` 刷新语音 IP 快照。Anthropic 仅核对官方文档中的入站地址，Telegram 仅采用[官方 CIDR 清单](https://core.telegram.org/resources/cidr.txt)。
 
 ## 添加自己的规则
+
+仓库清单支持 `DOMAIN`、`DOMAIN-SUFFIX`、`DOMAIN-WILDCARD`、`IP-CIDR` 和 `IP-CIDR6`。域名用小写，通配符只用于 `DOMAIN-WILDCARD`。本机预览和旧版合并脚本会拒绝嵌套清单、配置指令和带策略的条目。预览只内嵌本仓库的公开清单，保留内建的 `LAN`。
 
 - **给服务分类**。已有独立组的服务，修改 [rules/services](rules/services) 对应文件。其余服务放在 [rules/domains](rules/domains) 对应类别和地区的清单。例如在 `video-global.list` 添加 `DOMAIN-SUFFIX,example.com` 会匹配域名本身及其子域名。只匹配一个主机时用 `DOMAIN,video.example.com`。修改海外通用分类后运行 `python3 scripts/update_domains.py`，避免直接编辑生成的 `global.list` 和 `ai-global.list`。
 - **指定特例**。把域名、`IP-CIDR` 或 `IP-CIDR6` 加入 [rules/custom](rules/custom) 的直连或代理表，每行一条，策略由主配置统一指定。手动 IP 例外使用 `no-resolve`，适用于 IP 直连或已知目标地址。需要对域名稳定生效时，直接写域名。
@@ -119,7 +123,9 @@ python3 scripts/update_domains.py --check
 /Applications/Surge.app/Contents/Applications/surge-cli -c "$PWD/Surge-AI-Strict.conf"
 ```
 
-在线核对上游可运行 `python3 scripts/update_cn_ip.py --check` 和 `python3 scripts/update_ai_rules.py --refresh-voice --check`。脚本拒绝重定向、超大输入、快照日期倒退，以及地址段数量减半以下或超过两倍的变化。APNIC 还会核对分类汇总和总记录数。出现异常时先人工核对来源和差异。
+在线核对上游可运行 `python3 scripts/update_cn_ip.py --check` 和 `python3 scripts/update_ai_rules.py --refresh-voice --check`。检查包含快照日期，即使地址段不变，报告日期更新也会提示差异。
+
+脚本拒绝重定向、超大输入和快照日期倒退。对已有的 IPv4、IPv6 分别比较地址段数量和覆盖的地址总数，任一指标低于原值的一半或超过两倍就停止写入。APNIC 还会核对分类汇总、总记录数和 CN 地址段重叠情况。语音清单先去重再检查重叠。出现异常时先人工核对来源和差异。
 
 启用日常版后，再查看当前运行实例的实际命中和出口。前四条预期依次进入 OpenAI、Shopping (CN)、Microsoft AI、GitHub。最后两条用一个国内 IP 模拟可见 SNI 和指定应用，预期分别命中 OpenAI 和 Anthropic。严格版下所有这些请求应进入「AI (Global)」或被拒绝。`rule explain` 只解释规则，无法证明节点真实出口地区。
 
