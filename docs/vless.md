@@ -6,7 +6,7 @@ Surge Mac **6.12.0 起**、Surge iOS **6.0.0 起**可以直接使用 VLESS。先
 
 1. 将仓库的 [Surge.conf](../Surge.conf) 导入为**本地可编辑配置**。节点信息只填在这个本地副本。完整分享链接中的用户 ID 是连接凭据。
 2. 打开本地配置的代理编辑器，新建代理。Mac 在 Share Link 旁点 **Import…**，iOS 点 **Import from Share Link**，粘贴完整的 `vless://` 链接并保存。没有分享链接时，按下一节在本地配置已有的 `[Proxy]` 下添加一行。[Surge 节点导入说明](https://manual.nssurge.com/policies/overview.html)
-3. 在「Default Proxy」和「AI (Global)」分别选中可信节点。在「Dev & Platforms → Apple Intelligence」直接从已有代理中选择支持 UDP 的海外节点，再启用**规则模式**。详见 [Apple 分流说明](apple-services-lab.md)。
+3. 在「Default Proxy」和「AI (Global)」分别选中可信节点。在「Dev & Platforms → Apple Intelligence」直接从已有代理中选择支持 UDP 的海外节点，再启用**规则模式**。这三组未选择节点时均为 `REJECT`，详见 [Apple 分流说明](apple-services-lab.md)。
 4. 单独使用 [AI 严格配置](../Surge-AI-Strict.conf) 时只需设置「AI (Global)」，所有被接管的应用请求共用该组或被拒绝。
 
 若要在以后更新主配置时保留节点，可在同目录新建 `Nodes.local.conf`。文件第一行为 `[Proxy]`，下方放自己的节点定义；在本地主配置的 `[Proxy]` 中启用 `#!include Nodes.local.conf`。仓库已忽略这个文件名。每台使用此方式的设备都需要能读取该文件。

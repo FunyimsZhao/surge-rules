@@ -60,12 +60,26 @@ class ProfileTests(unittest.TestCase):
                 cls.groups[name] = params.split(", ")
             elif section == "[Rule]":
                 cls.files.append([field.strip() for field in line.split(",")])
-        for kind, url, group, *options in cls.files:
+        if cls.files[-1] != ["FINAL", "Default Proxy", "dns-failed"]:
+            raise ValueError("主配置末尾必须为 FINAL,Default Proxy,dns-failed")
+        for kind, url, group, *options in cls.files[:-1]:
             if kind in ("DOMAIN", "DOMAIN-SUFFIX", "DOMAIN-WILDCARD"):
+                if options not in ([], ["extended-matching"]):
+                    raise ValueError(f"主配置内联域名规则参数无效 {url}")
                 cls.domains.append((kind, url, group, ROOT / "Surge.conf"))
                 continue
-            if kind != "RULE-SET" or url == "LAN":
+            if kind == "PROCESS-NAME":
+                if options:
+                    raise ValueError(f"进程规则含未知参数 {url}")
                 continue
+            if kind != "RULE-SET":
+                raise ValueError(f"主配置含未受检的规则类型 {kind}")
+            if url == "LAN":
+                if options != ["no-resolve"]:
+                    raise ValueError("LAN 规则必须带 no-resolve")
+                continue
+            if options not in ([], ["extended-matching"], ["no-resolve"]):
+                raise ValueError(f"规则集参数无效 {url}")
             if not re.fullmatch(re.escape(BASE) + r"rules/[a-z]+/[a-z0-9-]+\.list", url):
                 raise ValueError("规则集必须来自本仓库的公开路径")
             path = ROOT / url[len(BASE):]
@@ -129,8 +143,7 @@ class ProfileTests(unittest.TestCase):
             self.assertIn(policy, known)
         used = {row[2] for row in self.files[:-1]} | set().union(*edges.values())
         self.assertFalse(self.groups.keys() - used)
-        # Apple Intelligence selects directly from the profile's dynamic proxy list.
-        for group in self.groups.keys() - {APPLE_AI}:
+        for group in self.groups:
             policy = group
             while policy in self.groups:
                 policy = self.groups[policy][1]
@@ -150,7 +163,7 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual(rules, translated_rules)
         self.assertIn("[General]", zh)
         self.assertIn("海外 AI = select, REJECT, include-all-proxies=true", zh)
-        self.assertIn("Apple 智能 = select, include-all-proxies=true, category=开发与系统,", zh)
+        self.assertIn("Apple 智能 = select, REJECT, include-all-proxies=true, category=开发与系统,", zh)
         self.assertIn("DOMAIN,apple-relay.apple.com,Apple 智能,extended-matching", zh)
         self.assertIn("FINAL,默认代理,dns-failed", zh)
         for english, chinese in ZH_LABELS.items():
@@ -167,18 +180,18 @@ class ProfileTests(unittest.TestCase):
             else:
                 self.assertEqual(routing, ["select", "AI (Global)", "REJECT", "include-other-group=AI (Global)"], name)
 
-    def test_apple_intelligence_lists_all_local_proxies_without_builtins(self):
+    def test_apple_intelligence_only_allows_proxies_or_rejection(self):
         self.assertEqual({name for name in self.groups if name.startswith("Apple ")},
                          {"Apple (CN)", "Apple (Global)", APPLE_AI})
         params = self.groups[APPLE_AI]
         self.assertIn("category=Dev & Platforms", params)
         routing = [p for p in params if not p.startswith(("icon-url=", "category="))]
-        self.assertEqual(routing, ["select", "include-all-proxies=true"])
+        self.assertEqual(routing, ["select", "REJECT", "include-all-proxies=true"])
         self.assertEqual([(k, host) for k, host, g, _ in self.domains if g == APPLE_AI],
                          list(APPLE_AI_HOSTS))
         for host in ("smoot.apple.com", "api.smoot.apple.com.example", "apple-relay.apple.com.cn",
                      "cp4.cloudflare.com.example", "www.cloudflare.com", "other.fastly-edge.com",
-                     "other.apple.com", "swcdn.apple.com", "api.openai.com"):
+                     "other.apple.com", "swcdn.apple.com", "updates.cdn-apple.com", "api.openai.com"):
             self.assertFalse(any(matches(k, p, host) for k, p, g, _ in self.domains if g == APPLE_AI), host)
 
     def test_offline_template_preserves_every_rule(self):
@@ -261,7 +274,7 @@ class ProfileTests(unittest.TestCase):
     def test_domain_priority(self):
         previous = []
         for kind, pattern, group, path in self.domains:
-            if path.parent.name == "custom":
+            if path.parent == RULES / "custom":
                 continue
             self.assertRegex(pattern, r"^[a-z0-9*?-]+(\.[a-z0-9*?-]+)*$")
             for before, old, source in previous:
@@ -285,15 +298,17 @@ class ProfileTests(unittest.TestCase):
             "Dev Tools (Global)":"registry.npmjs.org pypi.org", "Social (Global)":"discord.gg x.com", "Telegram":"t.me",
             APPLE_AI:"guzzoni.apple.com api.smoot.apple.com apple-relay.apple.com "
                      "apple-relay.cloudflare.com apple-relay.fastly-edge.com cp4.cloudflare.com",
-            "Apple (Global)":"idmsa.apple.com appleid.cdn-apple.com apps.apple.com account.apple.com "
-                             "www.icloud.com tv.apple.com music.apple.com podcasts.apple.com books.apple.com apple.news",
+            "Apple (Global)":"apple.com www.apple.com idmsa.apple.com gsa.apple.com appleid.cdn-apple.com "
+                             "apps.apple.com amp-api.apps.apple.com account.apple.com www.icloud.com "
+                             "tv.apple.com music.apple.com podcasts.apple.com books.apple.com "
+                             "testflight.apple.com swcdn.apple.com apple.news www.apple.news",
             "Apple (CN)":"www.apple.com.cn icloud.com.cn www.icloud-content.com.cn",
             "Shopping (CN)":"www.taobao.com", "Shopping (Global)":"amazon.co.jp", "PayPal":"paypal.me",
             "Gaming (CN)":"lol.qq.com", "Gaming (Global)":"store.steampowered.com", "DIRECT":"example.cn",
-            "Default Proxy":"wikipedia.org", None:"notgithub.com github.com.example swcdn.apple.com"}
+            "Default Proxy":"wikipedia.org", None:"notgithub.com github.com.example updates.cdn-apple.com"}
         for expected, hosts in examples.items():
             for host in hosts.split():
-                found = next((g for k,p,g,f in self.domains if f.parent.name != "custom" and matches(k,p,host)), None)
+                found = next((g for k,p,g,f in self.domains if f.parent != RULES / "custom" and matches(k,p,host)), None)
                 self.assertEqual(found, expected, host)
 
     def test_ai_service_endpoints_and_shared_hosts(self):
@@ -313,7 +328,7 @@ class ProfileTests(unittest.TestCase):
         }
         def first(host):
             return next((g for k, p, g, path in self.domains
-                         if path.parent.name != "custom" and matches(k, p, host)), None)
+                         if path.parent != RULES / "custom" and matches(k, p, host)), None)
 
         for policy, hosts in examples.items():
             for host in hosts:
@@ -325,7 +340,7 @@ class ProfileTests(unittest.TestCase):
     def test_ip_ranges(self):
         public = []
         for net, group, path, flags, options in self.networks:
-            if path.parent.name == "custom":
+            if path.parent == RULES / "custom":
                 continue
             self.assertTrue(net.is_global and not net.is_multicast and not net.is_reserved, net)
             expected = [] if path == RULES / "ip/cn.list" else ["no-resolve"]

@@ -21,8 +21,8 @@
 
 1. 下载 [Surge.conf](https://raw.githubusercontent.com/FunyimsZhao/surge-rules/main/Surge.conf)，以 **本地可编辑配置** 导入 Surge 6。保留原配置以便切换。规则集首次加载时，设备需要能访问 GitHub Raw。
 2. 在这份本地配置中添加节点。自建 VLESS 可在 Surge Mac **6.12.0+** 或 iOS **6.0.0+** 的代理编辑器导入 `vless://` 链接；已有节点参数也可以手填。操作步骤及 REALITY、WebSocket、gRPC 示例见[自建 VLESS 接入指南](docs/vless.md)。有 Surge 格式订阅时，可在本地给「Default Proxy」所在行追加下方参数，同时使用订阅及本地节点。
-3. 在「Default Proxy」和「AI (Global)」分别选节点。两组首次选择前均为 `REJECT`。只给「Default Proxy」添加的订阅不会进入「AI (Global)」或「Apple Intelligence」。
-4. 在「Dev & Platforms → Apple Intelligence」直接从已有节点中选择一个支持 UDP 的海外节点，再启用规则模式。节点沿用原名。
+3. 在「Default Proxy」和「AI (Global)」分别选节点。只给「Default Proxy」添加的订阅不会进入「AI (Global)」或「Apple Intelligence」。
+4. 在「Dev & Platforms → Apple Intelligence」直接从已有节点中选择一个支持 UDP 的海外节点，再启用规则模式。这三组首次选择前均为 `REJECT`，节点沿用原名。
 
 ```ini
 , policy-path=你的私有订阅地址
@@ -44,10 +44,10 @@
 | 策略组 | 匹配范围 | 默认选择 |
 | --- | --- | --- |
 | Apple (CN) | [中国大陆官网和 iCloud](rules/services/apple-cn.list) | 直连 |
-| Apple (Global) | [全球商店、账户、iCloud、媒体等](rules/services/apple-global.list)，含 `apple.news` | Default Proxy |
-| Apple Intelligence | Siri、听写、搜索、私有云计算和智能扩展的[六条主机规则](docs/apple-services-lab.md) | 从本机 `[Proxy]` 的所有代理中独立手选 |
+| Apple (Global) | [`apple.com`、`apple.news` 及全球商店、账户、iCloud、媒体等](rules/services/apple-global.list) | Default Proxy |
+| Apple Intelligence | Siri、听写、搜索、私有云计算和智能扩展的[六条主机规则](docs/apple-services-lab.md) | `REJECT`，需从本机 `[Proxy]` 独立手选 |
 
-「Apple Intelligence」[自动列出当前配置的代理](https://manual.nssurge.com/policy-groups/policy-including.html)，不按节点名称或地区筛选，也不提供直连、拒绝或其他策略组。首次使用或原节点从列表消失时，Surge [会选第一项](https://manual.nssurge.com/policy-groups/select.html)，请确认选中的是海外节点。分流无法改变系统提供的 Apple 智能版本。详见[升级与验证方法](docs/apple-services-lab.md)。
+「Apple Intelligence」首项为 `REJECT`，并[自动列出本机 `[Proxy]` 的代理](https://manual.nssurge.com/policy-groups/policy-including.html)，不按节点名称或地区筛选，也不提供直连或其他策略组。首次未选、本机 `[Proxy]` 为空或原节点从列表消失时，Surge [会回到 `REJECT`](https://manual.nssurge.com/policy-groups/select.html)，避免空组自动回退直连或误走列表首项；未选节点前 Siri 与聚焦联网建议也会被拒绝。分流无法改变系统提供的 Apple 智能版本。详见[升级与验证方法](docs/apple-services-lab.md)。
 
 ## 策略组和图标
 
@@ -78,7 +78,7 @@ Surge 从上到下采用第一条命中的规则。下表列出首次使用时�
 
 | 顺序 | 匹配内容 | 默认出口 |
 | --- | --- | --- |
-| 1a | Apple 智能的六条内联域名规则 | Apple Intelligence 单独选定的海外节点 |
+| 1a | Apple 智能的六条内联域名规则 | Apple Intelligence 单独选定的海外节点，未选节点时拒绝 |
 | 1b | 海外 AI 厂商域名、已知 IP、指定 Mac 应用及 CLI | 厂商组跟随「AI (Global)」，未选节点时拒绝 |
 | 2 | 手动例外，先读 [proxy.list](rules/custom/proxy.list)，再读 [direct.list](rules/custom/direct.list)，然后匹配 AI (CN) | Default Proxy / 直连，AI (CN) 默认直连 |
 | 3 | Bilibili (CN)、YouTube、Netflix、Disney+、TikTok | 前者跟随 Video (CN)，其余跟随 Video (Global) |

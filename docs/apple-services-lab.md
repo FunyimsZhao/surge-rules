@@ -5,16 +5,16 @@
 | 策略组 | 处理的请求 | 选择方式 |
 | --- | --- | --- |
 | `Apple (CN)` | [中国大陆官网及 iCloud](../rules/services/apple-cn.list) | 默认直连，可单独切换 |
-| `Apple (Global)` | [商店、账户、全球 iCloud、开发者与媒体](../rules/services/apple-global.list)，包括 TV、音乐、播客、图书和 `apple.news` | 默认跟随 `Default Proxy`，可单独切换 |
-| `Apple Intelligence` | 下表的六条主机规则 | 从当前配置的已有代理中独立手选 |
+| `Apple (Global)` | [`apple.com`、`apple.news` 与全球商店、账户、iCloud、开发者及媒体](../rules/services/apple-global.list)；`updates.cdn-apple.com` 等固件 CDN 仍按 IP 分流 | 默认跟随 `Default Proxy`，可单独切换 |
+| `Apple Intelligence` | 下表的六条主机规则 | 首项为 `REJECT`，从当前配置的已有代理中独立手选 |
 
 ## 选定海外节点
 
 1. 在设备的本地配置中保留原有节点、订阅和自定义规则。`Apple Intelligence` [自动列出本机 `[Proxy]` 中的所有代理](https://manual.nssurge.com/policy-groups/policy-including.html)，已有节点无需改名，新节点也会自动加入。仅在 `Default Proxy` 订阅里的节点不会自动出现在这里。
 2. 打开「Dev & Platforms → Apple Intelligence」，直接选择已核实海外出口且支持 UDP 转发的节点。中文预览中对应「开发与系统 → Apple 智能」。切换 `Default Proxy` 或 `AI (Global)` 不影响这个选择。
-3. 使用规则模式。Mac 建议开启系统代理与[增强模式](https://manual.nssurge.com/features/enhanced-mode.html)，iOS 保持 Surge VPN 连接。检查已启用模块是否有优先级更高的规则。切换线路后发起新请求，避免复用原有连接。
+3. 使用规则模式。Mac 需开启系统代理与[增强模式](https://manual.nssurge.com/features/enhanced-mode.html)（系统代理无法接管私有云计算和智能扩展的 `UDP 443` 连接），iOS 保持 Surge VPN 连接。检查已启用模块是否有优先级更高的规则。切换线路后发起新请求，避免复用原有连接。
 
-组内没有 `DIRECT`、`REJECT` 或其他策略组。请勿在 `[Proxy]` 中添加直连、拒绝的别名或可能直连的代理链。首次使用或已选节点从列表消失时，[Surge 会使用第一项](https://manual.nssurge.com/policy-groups/select.html)。组内不筛选国家或地区，请先确认列表非空且选中的是海外节点。
+组内首项为 `REJECT`，没有 `DIRECT` 或其他策略组。首次未选、本机 `[Proxy]` 为空或已选节点从列表消失时，[Surge 会回到第一项 `REJECT`](https://manual.nssurge.com/policy-groups/select.html)，避免空组自动回退直连或误用列表首个节点；未选择前 Siri 与聚焦联网建议也会被拒绝。请勿在 `[Proxy]` 中添加直连别名或可能直连的代理链。组内不筛选国家或地区，请确认选中的是海外节点。
 
 ## 原来走 Apple 代理时有什么不同
 
@@ -27,7 +27,7 @@
 | 私有云计算 | `apple-relay.cloudflare.com`、`apple-relay.fastly-edge.com`、`cp4.cloudflare.com` | TCP / UDP 443 |
 | Apple 智能扩展 | `apple-relay.apple.com` | TCP / UDP 443 |
 
-主机和端口来自 [Apple 企业网络清单](https://support.apple.com/en-us/101555)。规则还会匹配[可见的 TLS SNI 或 HTTP Host](https://manual.nssurge.com/rules/domain.html)。端侧处理没有外部请求，未被接管、隐藏主机名或使用其他端点的连接也无法据此判断。其他 Cloudflare、Fastly、Apple 更新 CDN 和 RCS 请求沿用原分流。独立 ChatGPT 客户端和 `chatgpt.com` 仍使用 `OpenAI`。
+主机和端口来自 [Apple 企业网络清单](https://support.apple.com/en-us/101555)。规则还会匹配[可见的 TLS SNI 或 HTTP Host](https://manual.nssurge.com/rules/domain.html)。端侧处理没有外部请求，未被接管、隐藏主机名或使用其他端点的连接也无法据此判断。其他 Cloudflare、Fastly 以及 `updates.cdn-apple.com` 等固件 CDN 请求沿用原分流；其余 `apple.com` 与 `apple.news` 子域走 `Apple (Global)`。独立 ChatGPT 客户端和 `chatgpt.com` 仍使用 `OpenAI`。
 
 **从旧版升级时**，将新增的组定义和开头六条规则一起同步到本地。仅刷新清单不会增加组。若此前用过五组试验版，直接以正式版为基础保留个人节点和订阅，重新选择 `Apple Intelligence`。原来的 Siri、搜索、私有云计算和扩展共用这个选择，原媒体网页走 `Apple (Global)`。试验面板未并入正式版。
 
