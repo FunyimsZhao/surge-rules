@@ -180,6 +180,31 @@ try icon("poe", 0x9863ff, 0x5525ca) {
   for x: CGFloat in [34, 50, 66] { fill(dot(x, 47, 5), 0x6b3bdf) }
 }
 
+try icon("apple-intelligence", 0x25244c, 0x0c1227) {
+  let ring = Path()
+  for i in 0..<192 {
+    let angle = CGFloat(i) * .pi / 96
+    let radius = 32 + 3.8 * cos(8 * angle)
+    let point = Point(x: 50 + radius * cos(angle), y: 50 + radius * sin(angle))
+    if i == 0 { ring.move(to: point) } else { ring.line(to: point) }
+  }
+  ring.close()
+  ring.lineWidth = 8.5
+  let ctx = NSGraphicsContext.current!.cgContext
+  ctx.saveGState()
+  ring.addClipIfStroked(in: ctx)
+  NSGradient(colors: [0x50e7ff, 0x858eff, 0xe47bff, 0xff739d, 0xffbd62].map(color))!
+    .draw(in: ring.bounds, angle: -36)
+  ctx.restoreGState()
+  repeatAroundCenter(4) {
+    let ray = line(0, 0, 0, -19)
+    ray.curve(
+      to: Point(x: 19, y: 0), controlPoint1: Point(x: 2.5, y: -6),
+      controlPoint2: Point(x: 6, y: -2.5))
+    fill(ray, white)
+  }
+}
+
 try icon("github", 0x373e4b, 0x11151e) {
   let cat = line(22, 39, 23, 21, 40, 28)
   cat.curve(

@@ -16,6 +16,15 @@ AI_PROVIDERS = {
     "mistral": "Mistral AI", "spacex": "SpaceX AI", "quora": "Quora AI",
 }
 AI_GROUPS = set(AI_PROVIDERS.values()) | {"AI (Global)"}
+APPLE_AI = "Apple Intelligence"
+APPLE_AI_HOSTS = (
+    ("DOMAIN", "guzzoni.apple.com"),
+    ("DOMAIN-WILDCARD", "*.smoot.apple.com"),
+    ("DOMAIN", "apple-relay.cloudflare.com"),
+    ("DOMAIN", "apple-relay.fastly-edge.com"),
+    ("DOMAIN", "cp4.cloudflare.com"),
+    ("DOMAIN", "apple-relay.apple.com"),
+)
 
 
 def active(text):
@@ -52,6 +61,9 @@ class ProfileTests(unittest.TestCase):
             elif section == "[Rule]":
                 cls.files.append([field.strip() for field in line.split(",")])
         for kind, url, group, *options in cls.files:
+            if kind in ("DOMAIN", "DOMAIN-SUFFIX", "DOMAIN-WILDCARD"):
+                cls.domains.append((kind, url, group, ROOT / "Surge.conf"))
+                continue
             if kind != "RULE-SET" or url == "LAN":
                 continue
             if not re.fullmatch(re.escape(BASE) + r"rules/[a-z]+/[a-z0-9-]+\.list", url):
@@ -102,7 +114,7 @@ class ProfileTests(unittest.TestCase):
             self.assertEqual(params[0], "select")
             choices = {v for v in params[1:] if "=" not in v}
             self.assertTrue(choices <= known, name)
-            if name not in AI_GROUPS:
+            if name not in AI_GROUPS and name != APPLE_AI:
                 self.assertTrue(builtins <= choices, name)
                 self.assertIn("include-all-proxies=true" if name == "Default Proxy" else "include-other-group=Default Proxy", params)
             self.assertEqual(sum(v.startswith("category=") for v in params), 1)
@@ -117,7 +129,8 @@ class ProfileTests(unittest.TestCase):
             self.assertIn(policy, known)
         used = {row[2] for row in self.files[:-1]} | set().union(*edges.values())
         self.assertFalse(self.groups.keys() - used)
-        for group in self.groups:
+        # Apple Intelligence selects directly from the profile's dynamic proxy list.
+        for group in self.groups.keys() - {APPLE_AI}:
             policy = group
             while policy in self.groups:
                 policy = self.groups[policy][1]
@@ -137,6 +150,8 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual(rules, translated_rules)
         self.assertIn("[General]", zh)
         self.assertIn("海外 AI = select, REJECT, include-all-proxies=true", zh)
+        self.assertIn("Apple 智能 = select, include-all-proxies=true, category=开发与系统,", zh)
+        self.assertIn("DOMAIN,apple-relay.apple.com,Apple 智能,extended-matching", zh)
         self.assertIn("FINAL,默认代理,dns-failed", zh)
         for english, chinese in ZH_LABELS.items():
             self.assertIn(chinese, zh)
@@ -151,6 +166,20 @@ class ProfileTests(unittest.TestCase):
                 self.assertEqual(routing, ["select", "REJECT", "include-all-proxies=true"])
             else:
                 self.assertEqual(routing, ["select", "AI (Global)", "REJECT", "include-other-group=AI (Global)"], name)
+
+    def test_apple_intelligence_lists_all_local_proxies_without_builtins(self):
+        self.assertEqual({name for name in self.groups if name.startswith("Apple ")},
+                         {"Apple (CN)", "Apple (Global)", APPLE_AI})
+        params = self.groups[APPLE_AI]
+        self.assertIn("category=Dev & Platforms", params)
+        routing = [p for p in params if not p.startswith(("icon-url=", "category="))]
+        self.assertEqual(routing, ["select", "include-all-proxies=true"])
+        self.assertEqual([(k, host) for k, host, g, _ in self.domains if g == APPLE_AI],
+                         list(APPLE_AI_HOSTS))
+        for host in ("smoot.apple.com", "api.smoot.apple.com.example", "apple-relay.apple.com.cn",
+                     "cp4.cloudflare.com.example", "www.cloudflare.com", "other.fastly-edge.com",
+                     "other.apple.com", "swcdn.apple.com", "api.openai.com"):
+            self.assertFalse(any(matches(k, p, host) for k, p, g, _ in self.domains if g == APPLE_AI), host)
 
     def test_offline_template_preserves_every_rule(self):
         sections = re.split(r"(?m)^\[Ruleset ([^\]]+)\]\n", self.preview)
@@ -203,7 +232,8 @@ class ProfileTests(unittest.TestCase):
                    for slug, group in AI_PROVIDERS.items()]
         ips = [["RULE-SET", BASE + "rules/ip/openai-voice.list", "OpenAI", "no-resolve"],
                ["RULE-SET", BASE + "rules/ip/anthropic.list", "Anthropic", "no-resolve"]]
-        protected = domains + ips
+        apple = [[kind, host, APPLE_AI, "extended-matching"] for kind, host in APPLE_AI_HOSTS]
+        protected = apple + domains + ips
         self.assertEqual(self.files[:len(protected)], protected)
         first_custom = next(i for i, row in enumerate(self.files) if "/rules/custom/" in row[1])
         processes = self.files[len(protected):first_custom]
@@ -253,7 +283,11 @@ class ProfileTests(unittest.TestCase):
             "AI (CN)":"yiyan.baidu.com", "Video (CN)":"v.qq.com", "Video (Global)":"bilibili.tv",
             "YouTube":"youtubei.googleapis.com yt3.googleusercontent.com", "Bilibili (CN)":"a.bilivideo.cn",
             "Dev Tools (Global)":"registry.npmjs.org pypi.org", "Social (Global)":"discord.gg x.com", "Telegram":"t.me",
-            "Apple (Global)":"idmsa.apple.com appleid.cdn-apple.com", "Apple (CN)":"icloud.com.cn",
+            APPLE_AI:"guzzoni.apple.com api.smoot.apple.com apple-relay.apple.com "
+                     "apple-relay.cloudflare.com apple-relay.fastly-edge.com cp4.cloudflare.com",
+            "Apple (Global)":"idmsa.apple.com appleid.cdn-apple.com apps.apple.com account.apple.com "
+                             "www.icloud.com tv.apple.com music.apple.com podcasts.apple.com books.apple.com apple.news",
+            "Apple (CN)":"www.apple.com.cn icloud.com.cn www.icloud-content.com.cn",
             "Shopping (CN)":"www.taobao.com", "Shopping (Global)":"amazon.co.jp", "PayPal":"paypal.me",
             "Gaming (CN)":"lol.qq.com", "Gaming (Global)":"store.steampowered.com", "DIRECT":"example.cn",
             "Default Proxy":"wikipedia.org", None:"notgithub.com github.com.example swcdn.apple.com"}

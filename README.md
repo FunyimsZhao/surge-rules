@@ -21,15 +21,16 @@
 
 1. 下载 [Surge.conf](https://raw.githubusercontent.com/FunyimsZhao/surge-rules/main/Surge.conf)，以 **本地可编辑配置** 导入 Surge 6。保留原配置以便切换。规则集首次加载时，设备需要能访问 GitHub Raw。
 2. 在这份本地配置中添加节点。自建 VLESS 可在 Surge Mac **6.12.0+** 或 iOS **6.0.0+** 的代理编辑器导入 `vless://` 链接；已有节点参数也可以手填。操作步骤及 REALITY、WebSocket、gRPC 示例见[自建 VLESS 接入指南](docs/vless.md)。有 Surge 格式订阅时，可在本地给「Default Proxy」所在行追加下方参数，同时使用订阅及本地节点。
-3. 在「Default Proxy」和「AI (Global)」**分别选节点**，再切换到规则模式。两组首次选择前均为 `REJECT`。如果只给「Default Proxy」填写下方订阅参数，海外 AI 不会自动引入该订阅。请将可信 AI 节点单独导入本地 `[Proxy]`。
+3. 在「Default Proxy」和「AI (Global)」分别选节点。两组首次选择前均为 `REJECT`。只给「Default Proxy」添加的订阅不会进入「AI (Global)」或「Apple Intelligence」。
+4. 在「Dev & Platforms → Apple Intelligence」直接从已有节点中选择一个支持 UDP 的海外节点，再启用规则模式。节点沿用原名。
 
 ```ini
 , policy-path=你的私有订阅地址
 ```
 
-除「AI (Global)」和各海外 AI 厂商外，其他分类组可选择 `DIRECT`（直连）、`REJECT`（拒绝）、「Default Proxy」或具体节点。例如让「Apple (Global)」跟随「Default Proxy」，给 YouTube 单独指定节点。之后切换「Default Proxy」时，单独指定节点的组会继续使用各自的节点。
+除「Apple Intelligence」、「AI (Global)」和各海外 AI 厂商外，其他分类组可选择 `DIRECT`（直连）、`REJECT`（拒绝）、「Default Proxy」或具体节点。例如让「Apple (Global)」跟随「Default Proxy」，给 YouTube 单独指定节点。之后切换「Default Proxy」时，单独指定节点的组会继续使用各自的节点。
 
-**从中文组名升级**　「默认代理」改为 `Default Proxy`，「海外 AI」改为 `AI (Global)`。请同时更新 `[Proxy Group]` 和 `[Rule]`，包括自定义规则及 `include-other-group` 中对旧组名的引用。保留个人的 `[Proxy]`、本地引用、自定义组和订阅参数，手动例外放在海外 AI 保护规则之后。重载后分别确认 `Default Proxy` 与 `AI (Global)` 的节点选择。仅刷新远程清单不会改名。
+**从旧配置升级**　保留个人的 `[Proxy]`、本地引用、自定义组和订阅参数。同步 `[Proxy Group]` 和 `[Rule]`，包括最前面的六条 Apple 智能规则，手动例外放在海外 AI 保护规则之后。原来的「默认代理」和「海外 AI」分别对应 `Default Proxy` 和 `AI (Global)`，请同步自定义规则和 `include-other-group` 中的组名。仅刷新远程清单无法新增组或更新内联规则。
 
 **本机预览**　在 Mac 的仓库根目录选择下列命令生成日常版快照。导入对应文件即可切换组名语言。两种语言共用 39 份内嵌规则集，不自动下载规则，不含节点。图标使用本机文件 URL，显示取决于客户端的文件访问权限。再次生成可指定新文件名，例如 `python3 scripts/build_local.py Review.local.conf`，不会覆盖已有配置。副本含本机路径，请勿分享。
 
@@ -38,9 +39,19 @@
 | 英文（默认） | `python3 scripts/build_local.py` | `Surge-Preview.local.conf` |
 | 中文 | `python3 scripts/build_local.py --lang zh` | `Surge-Preview-ZH.local.conf` |
 
+## Apple 分流
+
+| 策略组 | 匹配范围 | 默认选择 |
+| --- | --- | --- |
+| Apple (CN) | [中国大陆官网和 iCloud](rules/services/apple-cn.list) | 直连 |
+| Apple (Global) | [全球商店、账户、iCloud、媒体等](rules/services/apple-global.list)，含 `apple.news` | Default Proxy |
+| Apple Intelligence | Siri、听写、搜索、私有云计算和智能扩展的[六条主机规则](docs/apple-services-lab.md) | 从本机 `[Proxy]` 的所有代理中独立手选 |
+
+「Apple Intelligence」[自动列出当前配置的代理](https://manual.nssurge.com/policy-groups/policy-including.html)，不按节点名称或地区筛选，也不提供直连、拒绝或其他策略组。首次使用或原节点从列表消失时，Surge [会选第一项](https://manual.nssurge.com/policy-groups/select.html)，请确认选中的是海外节点。分流无法改变系统提供的 Apple 智能版本。详见[升级与验证方法](docs/apple-services-lab.md)。
+
 ## 策略组和图标
 
-![34 个策略组的英文名称与图标，按 General、AI Providers、Media、Social & Payments 和 Dev & Platforms 分类](docs/policy-icons.png)
+![35 个策略组的英文名称与图标，按 General、AI Providers、Media、Social & Payments 和 Dev & Platforms 分类](docs/policy-icons.png)
 
 Surge Mac 6.10+ 在状态栏按 `category` 折叠子菜单，iOS 通过分类切换。分类只影响显示，出口由各组的选择决定。[Surge 策略组参数](https://manual.nssurge.com/policy-groups/parameters.html)
 
@@ -52,7 +63,7 @@ Surge Mac 6.10+ 在状态栏按 `category` 折叠子菜单，iOS 通过分类切
 - **Dev & Platforms** 中，GitHub 默认跟随 `Dev Tools (Global)`，可为仓库、Raw 和 GHCR 单独选节点。Google 共享登录与通用 API 使用 Google 组。Gemini、YouTube 和 GitHub Copilot 仍优先走各自专用组。
 - **Social & Payments** 中，Telegram 和 PayPal 默认走 `Default Proxy`，也可分别选择跟随 `Social (Global)` 和 `Shopping (Global)`。
 
-仅更新菜单和图标时，将 [Surge.conf](Surge.conf) 中同名组的 `category` 和 `icon-url` 参数复制到本机并重新载入。图标由 [icons](icons) 托管。运行 `swift scripts/render_icons.swift` 可在 Mac 上重绘 9 个 AI 厂商和 4 个新增组的图标，再从配置及全部 PNG 生成预览图。
+仅更新菜单和图标时，将 [Surge.conf](Surge.conf) 中同名组的 `category` 和 `icon-url` 参数复制到本机并重新载入。图标由 [icons](icons) 托管。运行 `swift scripts/render_icons.swift` 可在 Mac 上重绘 9 个 AI 厂商和另外 5 个组的图标，再从配置及全部 PNG 生成预览图。
 
 ## 安全边界
 
@@ -67,7 +78,8 @@ Surge 从上到下采用第一条命中的规则。下表列出首次使用时�
 
 | 顺序 | 匹配内容 | 默认出口 |
 | --- | --- | --- |
-| 1 | 海外 AI 域名、已知 IP、指定 Mac 应用及 CLI | 厂商组跟随「AI (Global)」，未选节点时拒绝 |
+| 1a | Apple 智能的六条内联域名规则 | Apple Intelligence 单独选定的海外节点 |
+| 1b | 海外 AI 厂商域名、已知 IP、指定 Mac 应用及 CLI | 厂商组跟随「AI (Global)」，未选节点时拒绝 |
 | 2 | 手动例外，先读 [proxy.list](rules/custom/proxy.list)，再读 [direct.list](rules/custom/direct.list)，然后匹配 AI (CN) | Default Proxy / 直连，AI (CN) 默认直连 |
 | 3 | Bilibili (CN)、YouTube、Netflix、Disney+、TikTok | 前者跟随 Video (CN)，其余跟随 Video (Global) |
 | 4 | Spotify、Telegram（含客户端直接连接的数据中心 IP）、PayPal 国际站 | 各有独立策略组，跟随 Default Proxy |

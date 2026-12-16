@@ -21,6 +21,7 @@ ZH_LABELS = {
     "Dev Tools (Global)": "海外开发",
     "Apple (CN)": "Apple 中国",
     "Apple (Global)": "Apple 全球",
+    "Apple Intelligence": "Apple 智能",
     "Microsoft (CN)": "微软中国",
     "Microsoft (Global)": "微软全球",
     "Social (Global)": "海外社交",
